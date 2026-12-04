@@ -1,0 +1,28 @@
+{
+    "name": "@tinycld/chat",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "description": "Chat for mail.canarybox.xyz",
+    "exports": {
+        "./package.json": "./package.json",
+        "./manifest": "./manifest.ts",
+        "./types": "./tinycld/chat/types.ts",
+        "./collections": "./tinycld/chat/collections.ts",
+        "./screens/*": "./tinycld/chat/screens/*.tsx",
+        "./seed": "./tinycld/chat/seed.ts",
+        "./sidebar": "./tinycld/chat/sidebar.tsx",
+        "./provider": "./tinycld/chat/provider.tsx",
+        "./hooks/*": "./tinycld/chat/hooks/*.ts",
+        "./components/*": "./tinycld/chat/components/*.tsx"
+    },
+    "scripts": {
+        "typecheck": "tinycld-pkg typecheck",
+        "test": "tinycld-pkg test",
+        "test:e2e": "tinycld-pkg test:e2e",
+        "check": "tinycld-pkg check"
+    },
+    "devDependencies": {
+        "@tinycld/package-scripts": "workspace:*"
+    }
+}
