@@ -1,0 +1,140 @@
+import { useCallback, useState } from 'react'
+import { eq } from '@tanstack/db'
+import { useOrgLiveQuery } from '@tinycld/core/hooks/useOrgLiveQuery'
+import { useAuth } from '@tinycld/core/hooks/useAuth'
+import { useStore } from 'pbtsdb/react'
+import type { ChatChannel, ChatMessage } from '../tinycld/chat/types'
+
+export function useChatChannels() {
+    const channelsStore = useStore('chat_channels')
+    const { user } = useAuth()
+    const [isCreating, setIsCreating] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+    const { data: channels = [], isLoading } = useOrgLiveQuery(
+        q =>
+            q
+                .from({ channel: channelsStore })
+                .orderBy(({ channel }) => channel.created, 'asc')
+                .select(({ channel }) => ({
+                    id: channel.id,
+                    name: channel.name,
+                    description: channel.description,
+                    owner: channel.owner,
+                    created: channel.created,
+                    updated: channel.updated,
+                })),
+        [channelsStore]
+    )
+
+    const createChannel = useCallback(
+        async (input: { name: string; description?: string }): Promise<ChatChannel | null> => {
+            const trimmedName = input.name.trim()
+            if (!trimmedName) {
+                setError('Channel name is required.')
+                return null
+            }
+            if (!user?.id) {
+                setError('You must be signed in to create a channel.')
+                return null
+            }
+
+            setIsCreating(true)
+            setError(null)
+            try {
+                const draft = {
+                    name: trimmedName,
+                    description: input.description?.trim() ?? '',
+                    owner: user.id,
+                }
+                const tx = channelsStore.insert(draft)
+                if (tx && typeof (tx as { persisted?: Promise<unknown> }).persisted !== 'undefined') {
+                    await (tx as { persisted: Promise<unknown> }).persisted
+                }
+                return draft as ChatChannel
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to create channel.')
+                return null
+            } finally {
+                setIsCreating(false)
+            }
+        },
+        [channelsStore, user?.id]
+    )
+
+    return {
+        channels,
+        isLoading,
+        isCreating,
+        error,
+        createChannel,
+    }
+}
+
+export function useChannelMessages(channelId: string | undefined) {
+    const messagesStore = useStore('chat_messages')
+    const { user } = useAuth()
+    const [isSending, setIsSending] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+    const { data: messages = [], isLoading } = useOrgLiveQuery(
+        q =>
+            q
+                .from({ msg: messagesStore })
+                .where(({ msg }) => eq(msg.channel, channelId ?? ''))
+                .orderBy(({ msg }) => msg.created, 'asc')
+                .select(({ msg }) => ({
+                    id: msg.id,
+                    channel: msg.channel,
+                    author: msg.author,
+                    body: msg.body,
+                    created: msg.created,
+                    updated: msg.updated,
+                })),
+        [messagesStore, channelId]
+    )
+
+    const sendMessage = useCallback(
+        async (body: string): Promise<ChatMessage | null> => {
+            const trimmedBody = body.trim()
+            if (!trimmedBody) return null
+            if (!channelId) {
+                setError('Missing channel ID.')
+                return null
+            }
+            if (!user?.id) {
+                setError('You must be signed in to send a message.')
+                return null
+            }
+
+            setIsSending(true)
+            setError(null)
+            try {
+                const draft = {
+                    channel: channelId,
+                    author: user.id,
+                    body: trimmedBody,
+                }
+                const tx = messagesStore.insert(draft)
+                if (tx && typeof (tx as { persisted?: Promise<unknown> }).persisted !== 'undefined') {
+                    await (tx as { persisted: Promise<unknown> }).persisted
+                }
+                return draft as ChatMessage
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to send message.')
+                return null
+            } finally {
+                setIsSending(false)
+            }
+        },
+        [messagesStore, channelId, user?.id]
+    )
+
+    return {
+        messages,
+        isLoading,
+        isSending,
+        error,
+        sendMessage,
+    }
+}
