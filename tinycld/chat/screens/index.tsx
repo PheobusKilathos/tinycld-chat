@@ -1,30 +1,82 @@
+import { useState } from 'react'
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { useRouter } from 'expo-router'
+import { useOrgHref } from '@tinycld/core/lib/org-routes'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
-import { ScrollView, Text, View } from 'react-native'
-
-// Index route for Chat, served at /a/chat.
-// Replace this placeholder with your list view (cards, table, whatever you
-// need) and wire it to your pbtsdb collections using `useLiveQuery`
-// (or `useMyLiveQuery` when the query filters the current user's own rows).
-//
-// For navigation, use `useOrgHref()` from `@tinycld/core/lib/org-routes` —
-// never literal paths like `router.push('/chat/new')`, which miss the
-// /a app-route prefix and resolve to +not-found. `/a` is a constant segment,
-// not an org slug: single-org deployments give each org its own host, so
-// nothing interpolates into it. See https://tinycld.org/docs/tasks/routing
-//
-//   const orgHref = useOrgHref()
-//   router.push(orgHref('chat/new'))
-//   router.push(orgHref('chat/[id]', { id: itemId }))
+import { useChatChannels } from '../../hooks/useChat'
 
 export default function ChatIndex() {
+    const router = useRouter()
+    const orgHref = useOrgHref()
     const fg = useThemeColor('foreground')
     const muted = useThemeColor('muted-foreground')
+    const { channels, isLoading, isCreating, error, createChannel } = useChatChannels()
+
+    const [name, setName] = useState('')
+    const [description, setDescription] = useState('')
+
+    const handleCreate = async () => {
+        const created = await createChannel({ name, description })
+        if (created) {
+            setName('')
+            setDescription('')
+        }
+    }
 
     return (
         <ScrollView className="flex-1 bg-background">
-            <View className="p-6 gap-3">
-                <Text style={{ color: fg, fontSize: 22, fontWeight: '600' }}>Chat</Text>
-                <Text style={{ color: muted, fontSize: 14 }}>Placeholder landing screen for chat.</Text>
+            <View className="p-6 gap-4">
+                <Text style={{ color: fg, fontSize: 22, fontWeight: '600' }}>Chat Channels</Text>
+
+                <View className="gap-2">
+                    <TextInput
+                        placeholder="Channel name (e.g. general)"
+                        placeholderTextColor={muted}
+                        value={name}
+                        onChangeText={setName}
+                        style={{ color: fg }}
+                        className="border border-border rounded px-3 py-2"
+                    />
+                    <TextInput
+                        placeholder="Description (optional)"
+                        placeholderTextColor={muted}
+                        value={description}
+                        onChangeText={setDescription}
+                        style={{ color: fg }}
+                        className="border border-border rounded px-3 py-2"
+                    />
+                    <Pressable
+                        onPress={handleCreate}
+                        disabled={isCreating}
+                        className="px-4 py-2 rounded bg-primary self-start"
+                    >
+                        <Text className="text-primary-foreground font-semibold">
+                            {isCreating ? 'Creating...' : 'Create Channel'}
+                        </Text>
+                    </Pressable>
+                    {error ? <Text className="text-destructive text-sm">{error}</Text> : null}
+                </View>
+
+                {isLoading ? (
+                    <Text style={{ color: muted }}>Loading channels...</Text>
+                ) : channels.length === 0 ? (
+                    <Text style={{ color: muted }}>No channels yet.</Text>
+                ) : (
+                    <View className="gap-2">
+                        {channels.map(channel => (
+                            <Pressable
+                                key={channel.id}
+                                onPress={() => router.push(orgHref('chat/[id]', { id: channel.id }))}
+                                className="p-3 border border-border rounded gap-1"
+                            >
+                                <Text style={{ color: fg, fontWeight: '600' }}>#{channel.name}</Text>
+                                {channel.description ? (
+                                    <Text style={{ color: muted, fontSize: 13 }}>{channel.description}</Text>
+                                ) : null}
+                            </Pressable>
+                        ))}
+                    </View>
+                )}
             </View>
         </ScrollView>
     )
