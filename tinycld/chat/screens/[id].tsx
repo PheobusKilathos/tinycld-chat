@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useOrgHref } from '@tinycld/core/lib/org-routes'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
-import { useChannelMessages } from '../../hooks/useChat'
+import { useChannelMessages } from '../../../hooks/useChat'
 
 export default function ChatDetail() {
     const { id } = useLocalSearchParams<{ id: string }>()
