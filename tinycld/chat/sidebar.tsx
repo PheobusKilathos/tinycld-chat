@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useOrgHref } from '@tinycld/core/lib/org-routes'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
-import { useChatChannels } from '../../../hooks/useChat'
+import { useChatChannels } from '../../hooks/useChat'
 
 export default function ChatSidebar() {
     const router = useRouter()
