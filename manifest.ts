@@ -6,7 +6,7 @@ const manifest = {
     routes: { directory: 'screens' },
     nav: {
         label: 'Chat',
-        icon: 'messagesquare',
+        icon: "message-square",
         order: 20,
         shortcut: '',
     },
