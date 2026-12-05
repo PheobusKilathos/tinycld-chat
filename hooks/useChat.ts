@@ -5,6 +5,17 @@ import { useAuth } from '@tinycld/core/lib/auth'
 import { useStore } from '@tinycld/core/lib/pocketbase'
 import type { ChatChannel, ChatMessage } from '../tinycld/chat/types'
 
+function generateRecordId(): string {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
+    const bytes = new Uint8Array(15)
+    crypto.getRandomValues(bytes)
+    let id = ''
+    for (let i = 0; i < 15; i++) {
+        id += chars[bytes[i] % chars.length]
+    }
+    return id
+}
+
 export function useChatChannels() {
     const [channelsStore] = useStore('chat_channels')
     const { user } = useAuth({ throwIfAnon: false })
@@ -42,6 +53,7 @@ export function useChatChannels() {
             setError(null)
             try {
                 const draft = {
+                    id: generateRecordId(),
                     name: trimmedName,
                     description: input.description?.trim() ?? '',
                     owner: user.id,
@@ -112,6 +124,7 @@ export function useChannelMessages(channelId: string | undefined) {
             setError(null)
             try {
                 const draft = {
+                    id: generateRecordId(),
                     channel: channelId,
                     author: user.id,
                     body: trimmedBody,
