@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { eq } from '@tanstack/db'
-import { useOrgLiveQuery } from '@tinycld/core/hooks/useOrgLiveQuery'
-import { useAuth } from '@tinycld/core/hooks/useAuth'
+import { useAuth } from '@tinycld/core/lib/auth'
+import { useOrgLiveQuery } from '@tinycld/core/lib/use-org-live-query'
 import { useStore } from 'pbtsdb/react'
 import type { ChatChannel, ChatMessage } from '../tinycld/chat/types'
 
