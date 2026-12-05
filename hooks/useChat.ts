@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { eq } from '@tanstack/db'
 import { useAuth } from '@tinycld/core/lib/auth'
-import { useOrgLiveQuery } from '@tinycld/core/lib/use-org-live-query'
+import { useMyLiveQuery } from '@tinycld/core/lib/use-my-live-query'
 import { useStore } from 'pbtsdb/react'
 import type { ChatChannel, ChatMessage } from '../tinycld/chat/types'
 
@@ -11,7 +11,7 @@ export function useChatChannels() {
     const [isCreating, setIsCreating] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const { data: channels = [], isLoading } = useOrgLiveQuery(
+    const { data: channels = [], isLoading } = useMyLiveQuery(
         q =>
             q
                 .from({ channel: channelsStore })
@@ -77,7 +77,7 @@ export function useChannelMessages(channelId: string | undefined) {
     const [isSending, setIsSending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const { data: messages = [], isLoading } = useOrgLiveQuery(
+    const { data: messages = [], isLoading } = useMyLiveQuery(
         q =>
             q
                 .from({ msg: messagesStore })
