@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
-import { eq, inArray } from '@tanstack/db'
+import { and, eq, inArray } from '@tanstack/db'
 import { useLiveQuery } from '@tanstack/react-db'
 import { useAuth } from '@tinycld/core/lib/auth'
 import { useStore } from '@tinycld/core/lib/pocketbase'
+import { useCurrentRole } from '@tinycld/core/lib/use-current-role'
 import type {
     ChatChannel,
     ChatDmMessage,
@@ -38,21 +39,31 @@ export function formatUserLabel(row: {
     return row.name || row.username || row.email || row.id
 }
 
-export function useChatUsers() {
+export function useChatUsers(options?: { enabled?: boolean }) {
+    const enabled = options?.enabled !== false
     const [usersStore] = useStore('users')
     const { user } = useAuth({ throwIfAnon: false })
 
     const { data: rows = [], isLoading } = useLiveQuery({
-        query: q =>
-            q
+        queryKey: ['chat_dm_candidates', enabled ? 'enabled' : 'disabled'],
+        query: q => {
+            if (!enabled || !user?.id) return null
+            return q
                 .from({ u: usersStore })
+                .where(({ u }) =>
+                    and(
+                        inArray(u.role, ['owner', 'admin', 'member']),
+                        eq(u.disabled, false)
+                    )
+                )
                 .orderBy(({ u }) => u.name, 'asc')
                 .select(({ u }) => ({
                     id: u.id,
                     name: u.name,
                     username: u.username,
                     email: u.email,
-                })),
+                }))
+        },
     })
 
     const users = useMemo(
@@ -275,8 +286,17 @@ export function useChannelMessages(channelId: string | undefined) {
 export function useDirectMessages() {
     const [threadsStore] = useStore('chat_dm_threads')
     const { user } = useAuth({ throwIfAnon: false })
+    const { role, isReady: isRoleReady } = useCurrentRole()
     const [isOpening, setIsOpening] = useState(false)
     const [error, setError] = useState<string | null>(null)
+
+    const authRole = (user as { role?: string } | null)?.role ?? null
+    const effectiveRole = role ?? authRole
+    const isGuest = effectiveRole === 'guest'
+    const canCreateDm =
+        Boolean(user?.id) &&
+        !isGuest &&
+        (isRoleReady || Boolean(authRole))
 
     const { data: allThreads = [], isLoading } = useLiveQuery({
         query: q =>
@@ -308,6 +328,10 @@ export function useDirectMessages() {
                 setError('You must be signed in to start a DM.')
                 return null
             }
+            if (!canCreateDm) {
+                setError('Guest accounts cannot create direct messages.')
+                return null
+            }
             if (!otherUserId || otherUserId === user.id) {
                 setError('Select another user to message.')
                 return null
@@ -336,13 +360,14 @@ export function useDirectMessages() {
                 setIsOpening(false)
             }
         },
-        [threadsStore, threads, user?.id]
+        [threadsStore, threads, user?.id, canCreateDm]
     )
 
     return {
         threads,
         isLoading,
         isOpening,
+        canCreateDm,
         error,
         openOrCreateDm,
     }

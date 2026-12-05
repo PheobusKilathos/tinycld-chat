@@ -26,14 +26,15 @@ export default function ChatIndex() {
         deleteChannel,
     } = useChatChannels()
 
-    const { users } = useChatUsers()
     const {
         threads,
         isLoading: dmsLoading,
         isOpening,
+        canCreateDm,
         error: dmError,
         openOrCreateDm,
     } = useDirectMessages()
+    const { users } = useChatUsers({ enabled: canCreateDm })
     const dmUserNames = useUserNames(threads.map(t => t.otherUserId))
 
     const [name, setName] = useState('')
@@ -144,7 +145,7 @@ export default function ChatIndex() {
 
                     {dmError ? <Text className="text-destructive text-sm">{dmError}</Text> : null}
 
-                    {users.length > 0 ? (
+                    {canCreateDm && users.length > 0 ? (
                         <View className="flex-row flex-wrap gap-2">
                             {users.map(u => (
                                 <Pressable
@@ -159,11 +160,7 @@ export default function ChatIndex() {
                                 </Pressable>
                             ))}
                         </View>
-                    ) : (
-                        <Text style={{ color: muted, fontSize: 13 }}>
-                            No other users available for DMs yet.
-                        </Text>
-                    )}
+                    ) : null}
 
                     {dmsLoading ? (
                         <Text style={{ color: muted }}>Loading direct messages...</Text>
