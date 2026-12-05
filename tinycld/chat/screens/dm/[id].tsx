@@ -8,6 +8,7 @@ import {
     useDmThreadMessages,
     useUserNames,
 } from '../../../../hooks/useChat'
+import { EmojiBar } from '../../components/EmojiBar'
 
 export default function DmDetail() {
     const { id } = useLocalSearchParams<{ id: string }>()
@@ -32,6 +33,10 @@ export default function DmDetail() {
         : 'Direct Message'
 
     const [draft, setDraft] = useState('')
+
+    const handleInsertEmoji = (emoji: string) => {
+        setDraft(prev => `${prev}${emoji}`)
+    }
 
     const handleSend = async () => {
         const sent = await sendDmMessage(draft)
@@ -69,7 +74,7 @@ export default function DmDetail() {
                                         <Text style={{ color: muted, fontSize: 12 }}>
                                             {userNames.get(msg.author) ?? msg.author}
                                         </Text>
-                                        <Text style={{ color: fg }}>{msg.body}</Text>
+                                        <Text style={{ color: fg, fontSize: 15 }}>{msg.body}</Text>
                                     </View>
                                     <Pressable
                                         onPress={() => {
@@ -91,25 +96,28 @@ export default function DmDetail() {
 
             {error ? <Text className="text-destructive text-sm">{error}</Text> : null}
 
-            <View className="flex-row gap-2">
-                <TextInput
-                    placeholder={`Message ${otherUserName}...`}
-                    placeholderTextColor={muted}
-                    value={draft}
-                    onChangeText={setDraft}
-                    onSubmitEditing={handleSend}
-                    style={{ color: fg }}
-                    className="flex-1 border border-border rounded px-3 py-2"
-                />
-                <Pressable
-                    onPress={handleSend}
-                    disabled={isSending}
-                    className="px-4 py-2 rounded bg-primary justify-center"
-                >
-                    <Text className="text-primary-foreground font-semibold">
-                        {isSending ? 'Sending...' : 'Send'}
-                    </Text>
-                </Pressable>
+            <View className="gap-2">
+                <EmojiBar onSelect={handleInsertEmoji} disabled={isSending} />
+                <View className="flex-row gap-2">
+                    <TextInput
+                        placeholder={`Message ${otherUserName}...`}
+                        placeholderTextColor={muted}
+                        value={draft}
+                        onChangeText={setDraft}
+                        onSubmitEditing={handleSend}
+                        style={{ color: fg }}
+                        className="flex-1 border border-border rounded px-3 py-2"
+                    />
+                    <Pressable
+                        onPress={handleSend}
+                        disabled={isSending}
+                        className="px-4 py-2 rounded bg-primary justify-center"
+                    >
+                        <Text className="text-primary-foreground font-semibold">
+                            {isSending ? 'Sending...' : 'Send'}
+                        </Text>
+                    </Pressable>
+                </View>
             </View>
         </View>
     )

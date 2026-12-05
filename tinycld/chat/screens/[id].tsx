@@ -10,6 +10,7 @@ import {
     useChatChannels,
     useUserNames,
 } from '../../../hooks/useChat'
+import { EmojiBar } from '../components/EmojiBar'
 
 export default function ChatDetail() {
     const { id } = useLocalSearchParams<{ id: string }>()
@@ -35,6 +36,10 @@ export default function ChatDetail() {
     const [draft, setDraft] = useState('')
 
     const isDeletingChannel = channelId ? deletingChannelId === channelId : false
+
+    const handleInsertEmoji = (emoji: string) => {
+        setDraft(prev => `${prev}${emoji}`)
+    }
 
     const handleSend = async () => {
         const sent = await sendMessage(draft)
@@ -93,7 +98,7 @@ export default function ChatDetail() {
                                         <Text style={{ color: muted, fontSize: 12 }}>
                                             {userNames.get(msg.author) ?? msg.author}
                                         </Text>
-                                        <Text style={{ color: fg }}>{msg.body}</Text>
+                                        <Text style={{ color: fg, fontSize: 15 }}>{msg.body}</Text>
                                     </View>
                                     <Pressable
                                         onPress={() => {
@@ -115,25 +120,28 @@ export default function ChatDetail() {
 
             {error ? <Text className="text-destructive text-sm">{error}</Text> : null}
 
-            <View className="flex-row gap-2">
-                <TextInput
-                    placeholder="Write a message..."
-                    placeholderTextColor={muted}
-                    value={draft}
-                    onChangeText={setDraft}
-                    onSubmitEditing={handleSend}
-                    style={{ color: fg }}
-                    className="flex-1 border border-border rounded px-3 py-2"
-                />
-                <Pressable
-                    onPress={handleSend}
-                    disabled={isSending}
-                    className="px-4 py-2 rounded bg-primary justify-center"
-                >
-                    <Text className="text-primary-foreground font-semibold">
-                        {isSending ? 'Sending...' : 'Send'}
-                    </Text>
-                </Pressable>
+            <View className="gap-2">
+                <EmojiBar onSelect={handleInsertEmoji} disabled={isSending} />
+                <View className="flex-row gap-2">
+                    <TextInput
+                        placeholder="Write a message..."
+                        placeholderTextColor={muted}
+                        value={draft}
+                        onChangeText={setDraft}
+                        onSubmitEditing={handleSend}
+                        style={{ color: fg }}
+                        className="flex-1 border border-border rounded px-3 py-2"
+                    />
+                    <Pressable
+                        onPress={handleSend}
+                        disabled={isSending}
+                        className="px-4 py-2 rounded bg-primary justify-center"
+                    >
+                        <Text className="text-primary-foreground font-semibold">
+                            {isSending ? 'Sending...' : 'Send'}
+                        </Text>
+                    </Pressable>
+                </View>
             </View>
         </View>
     )
