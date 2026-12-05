@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useOrgHref } from '@tinycld/core/lib/org-routes'
+import { useStore } from '@tinycld/core/lib/pocketbase'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
-import { useChannelMessages } from '../../../hooks/useChat'
+import { useRecord } from '@tinycld/core/lib/use-record'
+import { useChannelMessages, useUserNames } from '../../../hooks/useChat'
 
 export default function ChatDetail() {
     const { id } = useLocalSearchParams<{ id: string }>()
@@ -13,7 +15,10 @@ export default function ChatDetail() {
     const fg = useThemeColor('foreground')
     const muted = useThemeColor('muted-foreground')
 
+    const [channelsStore] = useStore('chat_channels')
+    const { record: channel } = useRecord(channelsStore, channelId ?? '')
     const { messages, isLoading, isSending, error, sendMessage } = useChannelMessages(channelId)
+    const userNames = useUserNames(messages.map(m => m.author))
     const [draft, setDraft] = useState('')
 
     const handleSend = async () => {
@@ -27,7 +32,7 @@ export default function ChatDetail() {
         <View className="flex-1 bg-background p-6 gap-4">
             <View className="flex-row items-center justify-between">
                 <Text style={{ color: fg, fontSize: 20, fontWeight: '600' }}>
-                    Channel: {channelId ?? 'Unknown'}
+                    {channel?.name ? `#${channel.name}` : `Channel: ${channelId ?? 'Unknown'}`}
                 </Text>
                 <Pressable onPress={() => router.push(orgHref('chat'))}>
                     <Text style={{ color: muted }}>All channels</Text>
@@ -43,7 +48,9 @@ export default function ChatDetail() {
                     <View className="gap-3">
                         {messages.map(msg => (
                             <View key={msg.id} className="pb-2 border-b border-border gap-0.5">
-                                <Text style={{ color: muted, fontSize: 12 }}>{msg.author}</Text>
+                                <Text style={{ color: muted, fontSize: 12 }}>
+                                    {userNames.get(msg.author) ?? msg.author}
+                                </Text>
                                 <Text style={{ color: fg }}>{msg.body}</Text>
                             </View>
                         ))}

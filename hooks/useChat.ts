@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { eq } from '@tanstack/db'
+import { useCallback, useMemo, useState } from 'react'
+import { eq, inArray } from '@tanstack/db'
 import { useLiveQuery } from '@tanstack/react-db'
 import { useAuth } from '@tinycld/core/lib/auth'
 import { useStore } from '@tinycld/core/lib/pocketbase'
@@ -14,6 +14,38 @@ function generateRecordId(): string {
         id += chars[bytes[i] % chars.length]
     }
     return id
+}
+
+export function useUserNames(userIds: readonly string[]): Map<string, string> {
+    const [usersStore] = useStore('users')
+    const sortedIds = [...new Set(userIds.filter(Boolean))].sort().join(',')
+
+    const { data: rows = [] } = useLiveQuery({
+        queryKey: ['chat_user_names', sortedIds],
+        query: q => {
+            if (!sortedIds) return null
+            return q
+                .from({ u: usersStore })
+                .where(({ u }) => inArray(u.id, sortedIds.split(',')))
+                .select(({ u }) => ({
+                    id: u.id,
+                    name: u.name,
+                    username: u.username,
+                    email: u.email,
+                }))
+        },
+    })
+
+    return useMemo(
+        () =>
+            new Map(
+                rows.map(row => [
+                    row.id,
+                    row.name || row.username || row.email || row.id,
+                ])
+            ),
+        [rows]
+    )
 }
 
 export function useChatChannels() {
