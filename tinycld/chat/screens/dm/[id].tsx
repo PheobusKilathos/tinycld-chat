@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useAuth } from '@tinycld/core/lib/auth'
 import { useOrgHref } from '@tinycld/core/lib/org-routes'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
 import { EmojiPicker } from '@tinycld/core/ui/emoji-picker'
@@ -10,12 +11,15 @@ import {
     useDmThreadMessages,
     useUserNames,
 } from '../../../../hooks/useChat'
+import { GifPicker } from '../../components/GifPicker'
+import { MessageBody } from '../../components/MessageBody'
 
 export default function DmDetail() {
     const { id } = useLocalSearchParams<{ id: string }>()
     const threadId = Array.isArray(id) ? id[0] : id
     const router = useRouter()
     const orgHref = useOrgHref()
+    const { user } = useAuth({ throwIfAnon: false })
     const fg = useThemeColor('foreground')
     const muted = useThemeColor('muted-foreground')
 
@@ -39,6 +43,10 @@ export default function DmDetail() {
         setDraft(prev => `${prev}${glyph}`)
     }
 
+    const handleSendGif = async (gifUrl: string) => {
+        await sendDmMessage(gifUrl)
+    }
+
     const handleSend = async () => {
         const sent = await sendDmMessage(draft)
         if (sent) {
@@ -48,12 +56,12 @@ export default function DmDetail() {
 
     return (
         <View className="flex-1 bg-background p-6 gap-4">
-            <View className="flex-row items-center justify-between gap-3">
-                <Text style={{ color: fg, fontSize: 20, fontWeight: '600' }}>
+            <View className="flex-row items-center justify-between gap-3 pb-3 border-b border-border">
+                <Text style={{ color: fg, fontSize: 20, fontWeight: '700' }}>
                     {otherUserName}
                 </Text>
                 <Pressable onPress={() => router.push(orgHref('chat'))}>
-                    <Text style={{ color: muted }}>All chats</Text>
+                    <Text style={{ color: muted, fontSize: 13 }}>All chats</Text>
                 </Pressable>
             </View>
 
@@ -65,29 +73,34 @@ export default function DmDetail() {
                 ) : (
                     <View className="gap-3">
                         {messages.map(msg => {
+                            const isOwn = Boolean(user?.id && msg.author === user.id)
                             const isDeleting = deletingId === msg.id
                             return (
                                 <View
                                     key={msg.id}
-                                    className="pb-2 border-b border-border flex-row items-start justify-between gap-3"
+                                    style={{ maxWidth: '78%' }}
+                                    className={`p-3 rounded-lg border border-border gap-1 ${
+                                        isOwn ? 'self-end bg-muted/40' : 'self-start'
+                                    }`}
                                 >
-                                    <View className="flex-1 gap-0.5">
-                                        <Text style={{ color: muted, fontSize: 12 }}>
+                                    <View className="flex-row items-center justify-between gap-3">
+                                        <Text
+                                            style={{ color: muted, fontSize: 12, fontWeight: '600' }}
+                                        >
                                             {userNames.get(msg.author) ?? msg.author}
                                         </Text>
-                                        <Text style={{ color: fg, fontSize: 15 }}>{msg.body}</Text>
+                                        <Pressable
+                                            onPress={() => {
+                                                void deleteDmMessage(msg.id)
+                                            }}
+                                            disabled={isDeleting}
+                                        >
+                                            <Text className="text-destructive text-xs font-medium">
+                                                {isDeleting ? 'Deleting...' : 'Delete'}
+                                            </Text>
+                                        </Pressable>
                                     </View>
-                                    <Pressable
-                                        onPress={() => {
-                                            void deleteDmMessage(msg.id)
-                                        }}
-                                        disabled={isDeleting}
-                                        className="px-2 py-1"
-                                    >
-                                        <Text className="text-destructive text-xs font-medium">
-                                            {isDeleting ? 'Deleting...' : 'Delete'}
-                                        </Text>
-                                    </Pressable>
+                                    <MessageBody body={msg.body} />
                                 </View>
                             )
                         })}
@@ -97,7 +110,7 @@ export default function DmDetail() {
 
             {error ? <Text className="text-destructive text-sm">{error}</Text> : null}
 
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row items-center gap-2 pt-2 border-t border-border">
                 <EmojiPicker
                     placement="top-start"
                     onPick={handleInsertEmoji}
@@ -105,12 +118,13 @@ export default function DmDetail() {
                         <Pressable
                             disabled={isSending}
                             accessibilityLabel="Insert emoji"
-                            className="px-3 py-2 border border-border rounded justify-center items-center"
+                            className="px-2.5 py-2 border border-border rounded justify-center items-center"
                         >
                             <Smile size={18} color={fg} />
                         </Pressable>
                     }
                 />
+                <GifPicker onSelectGif={handleSendGif} disabled={isSending} />
                 <TextInput
                     placeholder={`Message ${otherUserName}...`}
                     placeholderTextColor={muted}
