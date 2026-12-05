@@ -1,18 +1,18 @@
 import { useCallback, useState } from 'react'
 import { eq } from '@tanstack/db'
+import { useLiveQuery } from '@tanstack/react-react-db'
 import { useAuth } from '@tinycld/core/lib/auth'
-import { useMyLiveQuery } from '@tinycld/core/lib/use-my-live-query'
-import { useStore } from 'pbtsdb/react'
+import { useStore } from '@tinycld/core/lib/pocketbase'
 import type { ChatChannel, ChatMessage } from '../tinycld/chat/types'
 
 export function useChatChannels() {
-    const channelsStore = useStore('chat_channels')
-    const { user } = useAuth()
+    const [channelsStore] = useStore('chat_channels')
+    const { user } = useAuth({ throwIfAnon: false })
     const [isCreating, setIsCreating] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const { data: channels = [], isLoading } = useMyLiveQuery(
-        q =>
+    const { data: channels = [], isLoading } = useLiveQuery({
+        query: q =>
             q
                 .from({ channel: channelsStore })
                 .orderBy(({ channel }) => channel.created, 'asc')
@@ -24,8 +24,7 @@ export function useChatChannels() {
                     created: channel.created,
                     updated: channel.updated,
                 })),
-        [channelsStore]
-    )
+    })
 
     const createChannel = useCallback(
         async (input: { name: string; description?: string }): Promise<ChatChannel | null> => {
@@ -72,27 +71,29 @@ export function useChatChannels() {
 }
 
 export function useChannelMessages(channelId: string | undefined) {
-    const messagesStore = useStore('chat_messages')
-    const { user } = useAuth()
+    const [messagesStore] = useStore('chat_messages')
+    const { user } = useAuth({ throwIfAnon: false })
     const [isSending, setIsSending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    const { data: messages = [], isLoading } = useMyLiveQuery(
-        q =>
-            q
-                .from({ msg: messagesStore })
-                .where(({ msg }) => eq(msg.channel, channelId ?? ''))
-                .orderBy(({ msg }) => msg.created, 'asc')
-                .select(({ msg }) => ({
-                    id: msg.id,
-                    channel: msg.channel,
-                    author: msg.author,
-                    body: msg.body,
-                    created: msg.created,
-                    updated: msg.updated,
-                })),
-        [messagesStore, channelId]
-    )
+    const { data: messages = [], isLoading } = useLiveQuery({
+        queryKey: ['chat_messages', channelId ?? ''],
+        query: q =>
+            channelId
+                ? q
+                      .from({ msg: messagesStore })
+                      .where(({ msg }) => eq(msg.channel, channelId))
+                      .orderBy(({ msg }) => msg.created, 'asc')
+                      .select(({ msg }) => ({
+                          id: msg.id,
+                          channel: msg.channel,
+                          author: msg.author,
+                          body: msg.body,
+                          created: msg.created,
+                          updated: msg.updated,
+                      }))
+                : null,
+    })
 
     const sendMessage = useCallback(
         async (body: string): Promise<ChatMessage | null> => {
