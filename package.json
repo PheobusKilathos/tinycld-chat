@@ -25,4 +25,8 @@
 	"devDependencies": {
 		"@tinycld/package-scripts": "workspace:*"
 	}
+	"dependencies": {		
+		"metro": "0.87.1"
+	}
+
 }
