@@ -3,12 +3,13 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useOrgHref } from '@tinycld/core/lib/org-routes'
 import { useThemeColor } from '@tinycld/core/lib/use-app-theme'
+import { EmojiPicker } from '@tinycld/core/ui/emoji-picker'
+import { Smile } from 'lucide-react-native'
 import {
     useDirectMessages,
     useDmThreadMessages,
     useUserNames,
 } from '../../../../hooks/useChat'
-import { EmojiBar } from '../../components/EmojiBar'
 
 export default function DmDetail() {
     const { id } = useLocalSearchParams<{ id: string }>()
@@ -34,8 +35,8 @@ export default function DmDetail() {
 
     const [draft, setDraft] = useState('')
 
-    const handleInsertEmoji = (emoji: string) => {
-        setDraft(prev => `${prev}${emoji}`)
+    const handleInsertEmoji = (glyph: string) => {
+        setDraft(prev => `${prev}${glyph}`)
     }
 
     const handleSend = async () => {
@@ -96,28 +97,38 @@ export default function DmDetail() {
 
             {error ? <Text className="text-destructive text-sm">{error}</Text> : null}
 
-            <View className="gap-2">
-                <EmojiBar onSelect={handleInsertEmoji} disabled={isSending} />
-                <View className="flex-row gap-2">
-                    <TextInput
-                        placeholder={`Message ${otherUserName}...`}
-                        placeholderTextColor={muted}
-                        value={draft}
-                        onChangeText={setDraft}
-                        onSubmitEditing={handleSend}
-                        style={{ color: fg }}
-                        className="flex-1 border border-border rounded px-3 py-2"
-                    />
-                    <Pressable
-                        onPress={handleSend}
-                        disabled={isSending}
-                        className="px-4 py-2 rounded bg-primary justify-center"
-                    >
-                        <Text className="text-primary-foreground font-semibold">
-                            {isSending ? 'Sending...' : 'Send'}
-                        </Text>
-                    </Pressable>
-                </View>
+            <View className="flex-row items-center gap-2">
+                <EmojiPicker
+                    placement="top-start"
+                    onPick={handleInsertEmoji}
+                    trigger={
+                        <Pressable
+                            disabled={isSending}
+                            accessibilityLabel="Insert emoji"
+                            className="px-3 py-2 border border-border rounded justify-center items-center"
+                        >
+                            <Smile size={18} color={fg} />
+                        </Pressable>
+                    }
+                />
+                <TextInput
+                    placeholder={`Message ${otherUserName}...`}
+                    placeholderTextColor={muted}
+                    value={draft}
+                    onChangeText={setDraft}
+                    onSubmitEditing={handleSend}
+                    style={{ color: fg }}
+                    className="flex-1 border border-border rounded px-3 py-2"
+                />
+                <Pressable
+                    onPress={handleSend}
+                    disabled={isSending}
+                    className="px-4 py-2 rounded bg-primary justify-center"
+                >
+                    <Text className="text-primary-foreground font-semibold">
+                        {isSending ? 'Sending...' : 'Send'}
+                    </Text>
+                </Pressable>
             </View>
         </View>
     )
