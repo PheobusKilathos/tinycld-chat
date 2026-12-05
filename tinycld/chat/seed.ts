@@ -1,4 +1,4 @@
-import type PocketBase from 'pocketbase'
+import type PocketBase from "pocketbase";
 
 // Seed function invoked by core/scripts/seed-db.ts. Receives the authenticated
 // `pb` client plus the seeded user, so records can be owned by the user id.
@@ -12,9 +12,12 @@ import type PocketBase from 'pocketbase'
 //     })
 
 interface SeedContext {
-    user: { id: string; email: string; name: string }
+	user: { id: string; email: string; name: string };
 }
 
-export default async function seed(_pb: PocketBase, _ctx: SeedContext): Promise<void> {
-    // Add your sample data here.
+export default async function seed(
+	_pb: PocketBase,
+	_ctx: SeedContext,
+): Promise<void> {
+	// Add your sample data here.
 }

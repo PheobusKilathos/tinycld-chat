@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode } from "react";
 
 // Optional context provider mounted by core inside /a/chat.
 // Wrap any package-specific context providers or run mount-time side
@@ -8,9 +8,9 @@ import type { ReactNode } from 'react'
 // `provider` field from manifest.ts.
 
 interface Props {
-    children: ReactNode
+	children: ReactNode;
 }
 
 export default function ChatProvider({ children }: Props) {
-    return <>{children}</>
+	return <>{children}</>;
 }
