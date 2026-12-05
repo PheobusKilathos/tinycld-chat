@@ -3,7 +3,12 @@ import { eq, inArray } from '@tanstack/db'
 import { useLiveQuery } from '@tanstack/react-db'
 import { useAuth } from '@tinycld/core/lib/auth'
 import { useStore } from '@tinycld/core/lib/pocketbase'
-import type { ChatChannel, ChatMessage } from '../tinycld/chat/types'
+import type {
+    ChatChannel,
+    ChatDmMessage,
+    ChatDmThread,
+    ChatMessage,
+} from '../tinycld/chat/types'
 
 function generateRecordId(): string {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
@@ -22,6 +27,46 @@ async function awaitStoreOp(opResult: unknown): Promise<void> {
     } else if (opResult && typeof (opResult as Promise<unknown>).then === 'function') {
         await (opResult as Promise<unknown>)
     }
+}
+
+export function formatUserLabel(row: {
+    id: string
+    name?: string | null
+    username?: string | null
+    email?: string | null
+}): string {
+    return row.name || row.username || row.email || row.id
+}
+
+export function useChatUsers() {
+    const [usersStore] = useStore('users')
+    const { user } = useAuth({ throwIfAnon: false })
+
+    const { data: rows = [], isLoading } = useLiveQuery({
+        query: q =>
+            q
+                .from({ u: usersStore })
+                .orderBy(({ u }) => u.name, 'asc')
+                .select(({ u }) => ({
+                    id: u.id,
+                    name: u.name,
+                    username: u.username,
+                    email: u.email,
+                })),
+    })
+
+    const users = useMemo(
+        () =>
+            rows
+                .filter(row => row.id !== user?.id)
+                .map(row => ({
+                    id: row.id,
+                    label: formatUserLabel(row),
+                })),
+        [rows, user?.id]
+    )
+
+    return { users, isLoading }
 }
 
 export function useUserNames(userIds: readonly string[]): Map<string, string> {
@@ -45,13 +90,7 @@ export function useUserNames(userIds: readonly string[]): Map<string, string> {
     })
 
     return useMemo(
-        () =>
-            new Map(
-                rows.map(row => [
-                    row.id,
-                    row.name || row.username || row.email || row.id,
-                ])
-            ),
+        () => new Map(rows.map(row => [row.id, formatUserLabel(row)])),
         [rows]
     )
 }
@@ -230,5 +269,172 @@ export function useChannelMessages(channelId: string | undefined) {
         error,
         sendMessage,
         deleteMessage,
+    }
+}
+
+export function useDirectMessages() {
+    const [threadsStore] = useStore('chat_dm_threads')
+    const { user } = useAuth({ throwIfAnon: false })
+    const [isOpening, setIsOpening] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+    const { data: allThreads = [], isLoading } = useLiveQuery({
+        query: q =>
+            q
+                .from({ t: threadsStore })
+                .orderBy(({ t }) => t.updated, 'desc')
+                .select(({ t }) => ({
+                    id: t.id,
+                    user_a: t.user_a,
+                    user_b: t.user_b,
+                    created: t.created,
+                    updated: t.updated,
+                })),
+    })
+
+    const threads = useMemo(() => {
+        if (!user?.id) return []
+        return allThreads
+            .filter(t => t.user_a === user.id || t.user_b === user.id)
+            .map(t => ({
+                ...t,
+                otherUserId: t.user_a === user.id ? t.user_b : t.user_a,
+            }))
+    }, [allThreads, user?.id])
+
+    const openOrCreateDm = useCallback(
+        async (otherUserId: string): Promise<ChatDmThread | null> => {
+            if (!user?.id) {
+                setError('You must be signed in to start a DM.')
+                return null
+            }
+            if (!otherUserId || otherUserId === user.id) {
+                setError('Select another user to message.')
+                return null
+            }
+
+            const existing = threads.find(t => t.otherUserId === otherUserId)
+            if (existing) {
+                return existing
+            }
+
+            setIsOpening(true)
+            setError(null)
+            try {
+                const draft = {
+                    id: generateRecordId(),
+                    user_a: user.id,
+                    user_b: otherUserId,
+                }
+                const tx = threadsStore.insert(draft)
+                await awaitStoreOp(tx)
+                return draft as ChatDmThread
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to start direct message.')
+                return null
+            } finally {
+                setIsOpening(false)
+            }
+        },
+        [threadsStore, threads, user?.id]
+    )
+
+    return {
+        threads,
+        isLoading,
+        isOpening,
+        error,
+        openOrCreateDm,
+    }
+}
+
+export function useDmThreadMessages(threadId: string | undefined) {
+    const [messagesStore] = useStore('chat_dm_messages')
+    const { user } = useAuth({ throwIfAnon: false })
+    const [isSending, setIsSending] = useState(false)
+    const [deletingId, setDeletingId] = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(null)
+
+    const { data: messages = [], isLoading } = useLiveQuery({
+        queryKey: ['chat_dm_messages', threadId ?? ''],
+        query: q =>
+            threadId
+                ? q
+                      .from({ msg: messagesStore })
+                      .where(({ msg }) => eq(msg.thread, threadId))
+                      .orderBy(({ msg }) => msg.created, 'asc')
+                      .select(({ msg }) => ({
+                          id: msg.id,
+                          thread: msg.thread,
+                          author: msg.author,
+                          body: msg.body,
+                          created: msg.created,
+                          updated: msg.updated,
+                      }))
+                : null,
+    })
+
+    const sendDmMessage = useCallback(
+        async (body: string): Promise<ChatDmMessage | null> => {
+            const trimmedBody = body.trim()
+            if (!trimmedBody) return null
+            if (!threadId) {
+                setError('Missing DM thread ID.')
+                return null
+            }
+            if (!user?.id) {
+                setError('You must be signed in to send a message.')
+                return null
+            }
+
+            setIsSending(true)
+            setError(null)
+            try {
+                const draft = {
+                    id: generateRecordId(),
+                    thread: threadId,
+                    author: user.id,
+                    body: trimmedBody,
+                }
+                const tx = messagesStore.insert(draft)
+                await awaitStoreOp(tx)
+                return draft as ChatDmMessage
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to send message.')
+                return null
+            } finally {
+                setIsSending(false)
+            }
+        },
+        [messagesStore, threadId, user?.id]
+    )
+
+    const deleteDmMessage = useCallback(
+        async (messageId: string): Promise<boolean> => {
+            if (!messageId) return false
+            setDeletingId(messageId)
+            setError(null)
+            try {
+                const tx = messagesStore.delete(messageId)
+                await awaitStoreOp(tx)
+                return true
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to delete message.')
+                return false
+            } finally {
+                setDeletingId(null)
+            }
+        },
+        [messagesStore]
+    )
+
+    return {
+        messages,
+        isLoading,
+        isSending,
+        deletingId,
+        error,
+        sendDmMessage,
+        deleteDmMessage,
     }
 }

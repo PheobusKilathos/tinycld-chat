@@ -29,8 +29,22 @@ export function registerCollections(
         collectionOptions: indexing,
     })
 
+    const chat_dm_threads = newCollection('chat_dm_threads', {
+        omitOnInsert: ['created', 'updated'] as const,
+        ...onDemand,
+        collectionOptions: indexing,
+    })
+
+    const chat_dm_messages = newCollection('chat_dm_messages', {
+        omitOnInsert: ['created', 'updated'] as const,
+        ...onDemand,
+        collectionOptions: indexing,
+    })
+
     return {
         chat_channels,
         chat_messages,
+        chat_dm_threads,
+        chat_dm_messages,
     }
 }
