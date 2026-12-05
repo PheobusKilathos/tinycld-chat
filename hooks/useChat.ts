@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { eq } from '@tanstack/db'
-import { useLiveQuery } from '@tanstack/react-react-db'
+import { useLiveQuery } from '@tanstack/react-db'
 import { useAuth } from '@tinycld/core/lib/auth'
 import { useStore } from '@tinycld/core/lib/pocketbase'
 import type { ChatChannel, ChatMessage } from '../tinycld/chat/types'
