@@ -16,6 +16,14 @@ function generateRecordId(): string {
     return id
 }
 
+async function awaitStoreOp(opResult: unknown): Promise<void> {
+    if (opResult && typeof (opResult as { persisted?: Promise<unknown> }).persisted !== 'undefined') {
+        await (opResult as { persisted: Promise<unknown> }).persisted
+    } else if (opResult && typeof (opResult as Promise<unknown>).then === 'function') {
+        await (opResult as Promise<unknown>)
+    }
+}
+
 export function useUserNames(userIds: readonly string[]): Map<string, string> {
     const [usersStore] = useStore('users')
     const sortedIds = [...new Set(userIds.filter(Boolean))].sort().join(',')
@@ -52,6 +60,7 @@ export function useChatChannels() {
     const [channelsStore] = useStore('chat_channels')
     const { user } = useAuth({ throwIfAnon: false })
     const [isCreating, setIsCreating] = useState(false)
+    const [deletingId, setDeletingId] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
 
     const { data: channels = [], isLoading } = useLiveQuery({
@@ -91,9 +100,7 @@ export function useChatChannels() {
                     owner: user.id,
                 }
                 const tx = channelsStore.insert(draft)
-                if (tx && typeof (tx as { persisted?: Promise<unknown> }).persisted !== 'undefined') {
-                    await (tx as { persisted: Promise<unknown> }).persisted
-                }
+                await awaitStoreOp(tx)
                 return draft as ChatChannel
             } catch (err) {
                 setError(err instanceof Error ? err.message : 'Failed to create channel.')
@@ -105,12 +112,33 @@ export function useChatChannels() {
         [channelsStore, user?.id]
     )
 
+    const deleteChannel = useCallback(
+        async (channelId: string): Promise<boolean> => {
+            if (!channelId) return false
+            setDeletingId(channelId)
+            setError(null)
+            try {
+                const tx = channelsStore.delete(channelId)
+                await awaitStoreOp(tx)
+                return true
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to delete channel.')
+                return false
+            } finally {
+                setDeletingId(null)
+            }
+        },
+        [channelsStore]
+    )
+
     return {
         channels,
         isLoading,
         isCreating,
+        deletingId,
         error,
         createChannel,
+        deleteChannel,
     }
 }
 
@@ -118,6 +146,7 @@ export function useChannelMessages(channelId: string | undefined) {
     const [messagesStore] = useStore('chat_messages')
     const { user } = useAuth({ throwIfAnon: false })
     const [isSending, setIsSending] = useState(false)
+    const [deletingId, setDeletingId] = useState<string | null>(null)
     const [error, setError] = useState<string | null>(null)
 
     const { data: messages = [], isLoading } = useLiveQuery({
@@ -162,9 +191,7 @@ export function useChannelMessages(channelId: string | undefined) {
                     body: trimmedBody,
                 }
                 const tx = messagesStore.insert(draft)
-                if (tx && typeof (tx as { persisted?: Promise<unknown> }).persisted !== 'undefined') {
-                    await (tx as { persisted: Promise<unknown> }).persisted
-                }
+                await awaitStoreOp(tx)
                 return draft as ChatMessage
             } catch (err) {
                 setError(err instanceof Error ? err.message : 'Failed to send message.')
@@ -176,11 +203,32 @@ export function useChannelMessages(channelId: string | undefined) {
         [messagesStore, channelId, user?.id]
     )
 
+    const deleteMessage = useCallback(
+        async (messageId: string): Promise<boolean> => {
+            if (!messageId) return false
+            setDeletingId(messageId)
+            setError(null)
+            try {
+                const tx = messagesStore.delete(messageId)
+                await awaitStoreOp(tx)
+                return true
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to delete message.')
+                return false
+            } finally {
+                setDeletingId(null)
+            }
+        },
+        [messagesStore]
+    )
+
     return {
         messages,
         isLoading,
         isSending,
+        deletingId,
         error,
         sendMessage,
+        deleteMessage,
     }
 }

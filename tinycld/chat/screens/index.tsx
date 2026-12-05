@@ -10,7 +10,8 @@ export default function ChatIndex() {
     const orgHref = useOrgHref()
     const fg = useThemeColor('foreground')
     const muted = useThemeColor('muted-foreground')
-    const { channels, isLoading, isCreating, error, createChannel } = useChatChannels()
+    const { channels, isLoading, isCreating, deletingId, error, createChannel, deleteChannel } =
+        useChatChannels()
 
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
@@ -63,18 +64,42 @@ export default function ChatIndex() {
                     <Text style={{ color: muted }}>No channels yet.</Text>
                 ) : (
                     <View className="gap-2">
-                        {channels.map(channel => (
-                            <Pressable
-                                key={channel.id}
-                                onPress={() => router.push(orgHref('chat/[id]', { id: channel.id }))}
-                                className="p-3 border border-border rounded gap-1"
-                            >
-                                <Text style={{ color: fg, fontWeight: '600' }}>#{channel.name}</Text>
-                                {channel.description ? (
-                                    <Text style={{ color: muted, fontSize: 13 }}>{channel.description}</Text>
-                                ) : null}
-                            </Pressable>
-                        ))}
+                        {channels.map(channel => {
+                            const isDeleting = deletingId === channel.id
+                            return (
+                                <View
+                                    key={channel.id}
+                                    className="p-3 border border-border rounded flex-row items-center justify-between gap-3"
+                                >
+                                    <Pressable
+                                        onPress={() =>
+                                            router.push(orgHref('chat/[id]', { id: channel.id }))
+                                        }
+                                        className="flex-1 gap-1"
+                                    >
+                                        <Text style={{ color: fg, fontWeight: '600' }}>
+                                            #{channel.name}
+                                        </Text>
+                                        {channel.description ? (
+                                            <Text style={{ color: muted, fontSize: 13 }}>
+                                                {channel.description}
+                                            </Text>
+                                        ) : null}
+                                    </Pressable>
+                                    <Pressable
+                                        onPress={() => {
+                                            void deleteChannel(channel.id)
+                                        }}
+                                        disabled={isDeleting}
+                                        className="px-3 py-1.5 border border-border rounded"
+                                    >
+                                        <Text className="text-destructive text-sm font-medium">
+                                            {isDeleting ? 'Deleting...' : 'Delete'}
+                                        </Text>
+                                    </Pressable>
+                                </View>
+                            )
+                        })}
                     </View>
                 )}
             </View>
