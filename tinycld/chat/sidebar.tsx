@@ -1,5 +1,6 @@
 import { useOrgHref } from "@tinycld/core/lib/org-routes";
-import { usePathname, useRouter } from "expo-router";
+import { useUrl } from "@tinycld/core/lib/use-url";
+import { useRouter } from "expo-router";
 import {
 	ChevronDown,
 	ChevronRight,
@@ -38,7 +39,7 @@ function getInitials(label: string): string {
 
 export default function ChatSidebar() {
 	const router = useRouter();
-	const pathname = usePathname();
+	const { pathname } = useUrl();
 	const orgHref = useOrgHref();
 	const { channels, isLoading } = useChatChannels();
 	const { threads } = useDirectMessages();
@@ -125,7 +126,7 @@ export default function ChatSidebar() {
 					) : (
 						channels.map((channel) => {
 							const href = orgHref("chat/[id]", { id: channel.id });
-							const active = pathname === href;
+							const active = pathname === `/a/chat/${channel.id}`;
 							return (
 								<Pressable
 									key={channel.id}
@@ -202,7 +203,7 @@ export default function ChatSidebar() {
 					) : (
 						threads.map((thread) => {
 							const href = orgHref("chat/dm/[id]", { id: thread.id });
-							const active = pathname === href;
+							const active = pathname === `/a/chat/dm/${thread.id}`;
 							const label = formatDmThreadTitle(thread, dmUserNames);
 							return (
 								<Pressable
@@ -261,4 +262,3 @@ export default function ChatSidebar() {
 		</View>
 	);
 }
-
