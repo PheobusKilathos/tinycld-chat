@@ -2,7 +2,7 @@ import { useAuth } from "@tinycld/core/lib/auth";
 import { CornerUpLeft, MessageSquare, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { useCanModerateChat } from "../../../hooks/useChat";
+import { useCurrentRole } from "@tinycld/core/lib/use-current-role";
 import { ConfirmModal } from "./ConfirmModal";
 import { MessageBody } from "./MessageBody";
 
@@ -122,7 +122,10 @@ export function MessageStream({
 	compact?: boolean;
 }) {
 	const { user } = useAuth({ throwIfAnon: false });
-	const canModerate = useCanModerateChat();
+	const { role } = useCurrentRole();
+	const authRole = (user as { role?: string } | null)?.role ?? null;
+	const effectiveRole = role ?? authRole;
+	const canModerate = effectiveRole === "owner" || effectiveRole === "admin";
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
 	const [pendingDeleteMsg, setPendingDeleteMsg] =
 		useState<ChatMessageItem | null>(null);
