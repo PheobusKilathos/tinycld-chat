@@ -16,13 +16,14 @@ import {
 	useUserNames,
 } from "../../hooks/useChat";
 
-const SLATE = {
-	sidebarBg: "#23252a",
-	activeBg: "#31343c",
-	border: "#34373e",
-	text: "#f2f3f5",
-	muted: "#9ea3ae",
-	subtle: "#787e8a",
+const TEAMS_SLATE = {
+	sidebarBg: "#222429",
+	activeBg: "#2f323b",
+	border: "#32353e",
+	text: "#f5f6f8",
+	muted: "#a0a6b2",
+	subtle: "#7a808c",
+	avatarBg: "#2c2f38",
 };
 
 function getInitials(label: string): string {
@@ -52,21 +53,29 @@ export default function ChatSidebar() {
 
 	return (
 		<View
-			className="flex-1 p-3 gap-4"
-			style={{ backgroundColor: SLATE.sidebarBg }}
+			className="flex-1 p-3 gap-3.5"
+			style={{ backgroundColor: TEAMS_SLATE.sidebarBg }}
 		>
 			<Pressable
 				onPress={() => router.push(chatRootHref)}
 				style={{
-					backgroundColor: isOverviewActive ? SLATE.activeBg : "transparent",
+					backgroundColor: isOverviewActive
+						? TEAMS_SLATE.activeBg
+						: "transparent",
 					borderRadius: 6,
 					paddingHorizontal: 8,
 					paddingVertical: 6,
 				}}
 				className="flex-row items-center gap-2"
 			>
-				<MessageSquare size={14} color={SLATE.muted} />
-				<Text style={{ color: SLATE.text, fontSize: 13, fontWeight: "600" }}>
+				<MessageSquare size={14} color={TEAMS_SLATE.muted} />
+				<Text
+					style={{
+						color: TEAMS_SLATE.text,
+						fontSize: 13,
+						fontWeight: "600",
+					}}
+				>
 					All chats & channels
 				</Text>
 			</Pressable>
@@ -77,16 +86,15 @@ export default function ChatSidebar() {
 					className="flex-row items-center gap-1.5 px-1.5 py-1"
 				>
 					{channelsOpen ? (
-						<ChevronDown size={14} color={SLATE.muted} />
+						<ChevronDown size={13} color={TEAMS_SLATE.muted} />
 					) : (
-						<ChevronRight size={14} color={SLATE.muted} />
+						<ChevronRight size={13} color={TEAMS_SLATE.muted} />
 					)}
 					<Text
 						style={{
-							color: SLATE.muted,
+							color: TEAMS_SLATE.muted,
 							fontSize: 12,
-							fontWeight: "700",
-							letterSpacing: 0.3,
+							fontWeight: "600",
 						}}
 					>
 						Channels
@@ -95,11 +103,23 @@ export default function ChatSidebar() {
 
 				{channelsOpen ? (
 					isLoading ? (
-						<Text style={{ color: SLATE.subtle, fontSize: 12, paddingLeft: 22 }}>
+						<Text
+							style={{
+								color: TEAMS_SLATE.subtle,
+								fontSize: 12,
+								paddingLeft: 22,
+							}}
+						>
 							Loading...
 						</Text>
 					) : channels.length === 0 ? (
-						<Text style={{ color: SLATE.subtle, fontSize: 12, paddingLeft: 22 }}>
+						<Text
+							style={{
+								color: TEAMS_SLATE.subtle,
+								fontSize: 12,
+								paddingLeft: 22,
+							}}
+						>
 							No channels yet.
 						</Text>
 					) : (
@@ -111,21 +131,23 @@ export default function ChatSidebar() {
 									key={channel.id}
 									onPress={() => router.push(href)}
 									style={{
-										backgroundColor: active ? SLATE.activeBg : "transparent",
+										backgroundColor: active
+											? TEAMS_SLATE.activeBg
+											: "transparent",
 										borderRadius: 6,
 										paddingHorizontal: 8,
-										paddingVertical: 6,
+										paddingVertical: 5,
 									}}
 									className="flex-row items-center gap-2"
 								>
 									<Hash
 										size={14}
-										color={active ? SLATE.text : SLATE.muted}
+										color={active ? TEAMS_SLATE.text : TEAMS_SLATE.muted}
 									/>
 									<Text
 										numberOfLines={1}
 										style={{
-											color: active ? SLATE.text : "#d4d7dd",
+											color: active ? TEAMS_SLATE.text : "#d6dae2",
 											fontSize: 13,
 											fontWeight: active ? "600" : "400",
 										}}
@@ -141,23 +163,25 @@ export default function ChatSidebar() {
 
 			<View
 				className="gap-1 pt-3"
-				style={{ borderTopWidth: 1, borderTopColor: SLATE.border }}
+				style={{
+					borderTopWidth: 1,
+					borderTopColor: TEAMS_SLATE.border,
+				}}
 			>
 				<Pressable
 					onPress={() => setDmsOpen((v) => !v)}
 					className="flex-row items-center gap-1.5 px-1.5 py-1"
 				>
 					{dmsOpen ? (
-						<ChevronDown size={14} color={SLATE.muted} />
+						<ChevronDown size={13} color={TEAMS_SLATE.muted} />
 					) : (
-						<ChevronRight size={14} color={SLATE.muted} />
+						<ChevronRight size={13} color={TEAMS_SLATE.muted} />
 					)}
 					<Text
 						style={{
-							color: SLATE.muted,
+							color: TEAMS_SLATE.muted,
 							fontSize: 12,
-							fontWeight: "700",
-							letterSpacing: 0.3,
+							fontWeight: "600",
 						}}
 					>
 						Direct Messages
@@ -166,7 +190,13 @@ export default function ChatSidebar() {
 
 				{dmsOpen ? (
 					threads.length === 0 ? (
-						<Text style={{ color: SLATE.subtle, fontSize: 12, paddingLeft: 22 }}>
+						<Text
+							style={{
+								color: TEAMS_SLATE.subtle,
+								fontSize: 12,
+								paddingLeft: 22,
+							}}
+						>
 							No DMs yet.
 						</Text>
 					) : (
@@ -179,52 +209,43 @@ export default function ChatSidebar() {
 									key={thread.id}
 									onPress={() => router.push(href)}
 									style={{
-										backgroundColor: active ? SLATE.activeBg : "transparent",
+										backgroundColor: active
+											? TEAMS_SLATE.activeBg
+											: "transparent",
 										borderRadius: 6,
 										paddingHorizontal: 8,
 										paddingVertical: 5,
 									}}
 									className="flex-row items-center gap-2"
 								>
-									{thread.isGroup ? (
-										<View
-											style={{
-												width: 20,
-												height: 20,
-												borderRadius: 5,
-												backgroundColor: "#2e3138",
-												alignItems: "center",
-												justifyContent: "center",
-											}}
-										>
-											<Users size={11} color={SLATE.text} />
-										</View>
-									) : (
-										<View
-											style={{
-												width: 20,
-												height: 20,
-												borderRadius: 5,
-												backgroundColor: "#2e3138",
-												alignItems: "center",
-												justifyContent: "center",
-											}}
-										>
+									<View
+										style={{
+											width: 22,
+											height: 22,
+											borderRadius: thread.isGroup ? 6 : 999,
+											backgroundColor: TEAMS_SLATE.avatarBg,
+											alignItems: "center",
+											justifyContent: "center",
+										}}
+									>
+										{thread.isGroup ? (
+											<Users size={11} color={TEAMS_SLATE.text} />
+										) : (
 											<Text
 												style={{
-													color: SLATE.text,
+													color: TEAMS_SLATE.text,
 													fontSize: 10,
-													fontWeight: "700",
+													fontWeight: "600",
 												}}
 											>
 												{getInitials(label)}
 											</Text>
-										</View>
-									)}
+										)}
+									</View>
 									<Text
 										numberOfLines={1}
 										style={{
-											color: active ? SLATE.text : "#d4d7dd",
+											color: active ? TEAMS_SLATE.text : "#d6dae2",
 											fontSize: 13,
 											fontWeight: active ? "600" : "400",
 										}}

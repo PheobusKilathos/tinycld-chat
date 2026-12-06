@@ -1,5 +1,5 @@
 import { CornerUpLeft, MessageSquare, Trash2 } from "lucide-react-native";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { MessageBody } from "./MessageBody";
 
@@ -11,18 +11,19 @@ export interface ChatMessageItem {
 	created?: string;
 }
 
-const SLATE = {
-	canvas: "#1e1f22",
-	surface: "#27292e",
-	hover: "#26282d",
-	border: "#34373e",
-	text: "#f2f3f5",
-	muted: "#9ea3ae",
-	subtle: "#787e8a",
-	accent: "#60a5fa",
+const TEAMS_SLATE = {
+	canvas: "#1b1c20",
+	surface: "#26282e",
+	elevated: "#2e3139",
+	hover: "#23252b",
+	border: "#32353e",
+	text: "#f5f6f8",
+	muted: "#a0a6b2",
+	subtle: "#7a808c",
+	accent: "#7f85f5",
 	danger: "#f87171",
-	avatarBg: "#2e3138",
-	avatarBorder: "#454952",
+	avatarBg: "#2c2f38",
+	avatarBorder: "#414552",
 };
 
 export function getInitials(label: string): string {
@@ -94,15 +95,42 @@ export function MessageStream({
 	compact?: boolean;
 }) {
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
+	const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+	useEffect(() => {
+		return () => {
+			if (leaveTimerRef.current) {
+				clearTimeout(leaveTimerRef.current);
+			}
+		};
+	}, []);
+
+	const enterRow = (id: string) => {
+		if (leaveTimerRef.current) {
+			clearTimeout(leaveTimerRef.current);
+			leaveTimerRef.current = null;
+		}
+		setHoveredId(id);
+	};
+
+	const scheduleLeaveRow = (id: string) => {
+		if (leaveTimerRef.current) {
+			clearTimeout(leaveTimerRef.current);
+		}
+		leaveTimerRef.current = setTimeout(() => {
+			setHoveredId((curr) => (curr === id ? null : curr));
+			leaveTimerRef.current = null;
+		}, 180);
+	};
 
 	if (isLoading) {
 		return (
 			<ScrollView
 				className="flex-1"
-				style={{ backgroundColor: SLATE.canvas }}
+				style={{ backgroundColor: TEAMS_SLATE.canvas }}
 				contentContainerStyle={{ padding: 16 }}
 			>
-				<Text style={{ color: SLATE.muted, fontSize: 13 }}>
+				<Text style={{ color: TEAMS_SLATE.muted, fontSize: 13 }}>
 					Loading messages...
 				</Text>
 			</ScrollView>
@@ -113,10 +141,12 @@ export function MessageStream({
 		return (
 			<ScrollView
 				className="flex-1"
-				style={{ backgroundColor: SLATE.canvas }}
+				style={{ backgroundColor: TEAMS_SLATE.canvas }}
 				contentContainerStyle={{ padding: 16 }}
 			>
-				<Text style={{ color: SLATE.muted, fontSize: 13 }}>{emptyText}</Text>
+				<Text style={{ color: TEAMS_SLATE.muted, fontSize: 13 }}>
+					{emptyText}
+				</Text>
 			</ScrollView>
 		);
 	}
@@ -124,8 +154,8 @@ export function MessageStream({
 	return (
 		<ScrollView
 			className="flex-1"
-			style={{ backgroundColor: SLATE.canvas }}
-			contentContainerStyle={{ paddingVertical: 12 }}
+			style={{ backgroundColor: TEAMS_SLATE.canvas }}
+			contentContainerStyle={{ paddingTop: 10, paddingBottom: 16 }}
 		>
 			{messages.map((msg, idx) => {
 				const prev = idx > 0 ? messages[idx - 1] : undefined;
@@ -154,27 +184,27 @@ export function MessageStream({
 					<View key={msg.id}>
 						{dateLabel ? (
 							<View
-								className="flex-row items-center my-3"
-								style={{ paddingHorizontal: compact ? 14 : 18 }}
+								className="flex-row items-center my-2.5"
+								style={{ paddingHorizontal: compact ? 14 : 20 }}
 							>
 								<View
 									className="flex-1"
-									style={{ height: 1, backgroundColor: SLATE.border }}
+									style={{ height: 1, backgroundColor: TEAMS_SLATE.border }}
 								/>
 								<View
 									style={{
-										backgroundColor: SLATE.surface,
+										backgroundColor: TEAMS_SLATE.surface,
 										borderWidth: 1,
-										borderColor: SLATE.border,
-										borderRadius: 999,
-										paddingHorizontal: 12,
-										paddingVertical: 3,
+										borderColor: TEAMS_SLATE.border,
+										borderRadius: 12,
+										paddingHorizontal: 10,
+										paddingVertical: 2,
 										marginHorizontal: 10,
 									}}
 								>
 									<Text
 										style={{
-											color: SLATE.muted,
+											color: TEAMS_SLATE.muted,
 											fontSize: 11,
 											fontWeight: "600",
 										}}
@@ -184,157 +214,172 @@ export function MessageStream({
 								</View>
 								<View
 									className="flex-1"
-									style={{ height: 1, backgroundColor: SLATE.border }}
+									style={{ height: 1, backgroundColor: TEAMS_SLATE.border }}
 								/>
 							</View>
 						) : null}
 
-						<Pressable
-							onHoverIn={() => setHoveredId(msg.id)}
-							onHoverOut={() =>
-								setHoveredId((curr) => (curr === msg.id ? null : curr))
-							}
-							style={{
-								backgroundColor: isHovered ? SLATE.hover : "transparent",
-								paddingHorizontal: compact ? 14 : 18,
-								paddingTop: isGrouped ? 2 : 10,
-								paddingBottom: isGrouped ? 2 : 6,
-							}}
+						<View
+							// @ts-expect-error web pointer events keep hover stable across child buttons
+							onPointerEnter={() => enterRow(msg.id)}
+							onPointerLeave={() => scheduleLeaveRow(msg.id)}
+							style={{ position: "relative" }}
 						>
-							<View className="flex-row items-start gap-3">
-								{isGrouped ? (
-									<View
-										style={{ width: 34, alignItems: "center", paddingTop: 2 }}
-									>
-										{timeLabel && isHovered ? (
-											<Text style={{ color: SLATE.subtle, fontSize: 10 }}>
-												{timeLabel}
-											</Text>
-										) : null}
-									</View>
-								) : (
-									<View
-										style={{
-											width: 34,
-											height: 34,
-											borderRadius: 8,
-											backgroundColor: SLATE.avatarBg,
-											borderWidth: 1,
-											borderColor: SLATE.avatarBorder,
-											alignItems: "center",
-											justifyContent: "center",
-											marginTop: 1,
-										}}
-									>
-										<Text
+							<Pressable
+								onHoverIn={() => enterRow(msg.id)}
+								onHoverOut={() => scheduleLeaveRow(msg.id)}
+								style={{
+									backgroundColor: isHovered
+										? TEAMS_SLATE.hover
+										: "transparent",
+									paddingHorizontal: compact ? 14 : 20,
+									paddingTop: isGrouped ? 2 : 8,
+									paddingBottom: isGrouped ? 2 : 5,
+								}}
+							>
+								<View className="flex-row items-start gap-3">
+									{isGrouped ? (
+										<View
 											style={{
-												color: SLATE.text,
-												fontSize: 12,
-												fontWeight: "700",
+												width: 32,
+												alignItems: "center",
+												paddingTop: 2,
 											}}
 										>
-											{getInitials(authorName)}
-										</Text>
-									</View>
-								)}
-
-								<View className="flex-1 min-w-0 gap-1">
-									{!isGrouped ? (
-										<View className="flex-row items-baseline gap-2">
-											<Text
-												style={{
-													color: SLATE.text,
-													fontSize: 14,
-													fontWeight: "700",
-												}}
-											>
-												{authorName}
-											</Text>
-											{timeLabel ? (
-												<Text style={{ color: SLATE.subtle, fontSize: 11 }}>
+											{timeLabel && isHovered ? (
+												<Text
+													style={{
+														color: TEAMS_SLATE.subtle,
+														fontSize: 10,
+													}}
+												>
 													{timeLabel}
 												</Text>
 											) : null}
 										</View>
-									) : null}
-
-									<MessageBody body={msg.body} />
-
-									{replies.length > 0 && onOpenThread ? (
-										<Pressable
-											onPress={() => onOpenThread(msg)}
-											className="flex-row items-center gap-2 self-start mt-1"
+									) : (
+										<View
 											style={{
-												backgroundColor: SLATE.surface,
+												width: 32,
+												height: 32,
+												borderRadius: 999,
+												backgroundColor: TEAMS_SLATE.avatarBg,
 												borderWidth: 1,
-												borderColor: SLATE.border,
-												borderRadius: 6,
-												paddingHorizontal: 8,
-												paddingVertical: 4,
+												borderColor: TEAMS_SLATE.avatarBorder,
+												alignItems: "center",
+												justifyContent: "center",
+												marginTop: 1,
 											}}
 										>
-											<MessageSquare size={12} color={SLATE.accent} />
 											<Text
 												style={{
-													color: SLATE.accent,
-													fontSize: 12,
+													color: TEAMS_SLATE.text,
+													fontSize: 11,
 													fontWeight: "600",
 												}}
 											>
-												{replies.length}{" "}
-												{replies.length === 1 ? "reply" : "replies"}
+												{getInitials(authorName)}
 											</Text>
-											{lastReplyTime ? (
-												<Text style={{ color: SLATE.subtle, fontSize: 11 }}>
-													Last reply {lastReplyTime}
-												</Text>
-											) : null}
-										</Pressable>
-									) : null}
-								</View>
+										</View>
+									)}
 
-								{showActions ? (
-									<View
-										className="flex-row items-center gap-1"
-										style={{
-											backgroundColor: SLATE.surface,
-											borderWidth: 1,
-											borderColor: SLATE.border,
-											borderRadius: 6,
-											paddingHorizontal: 4,
-											paddingVertical: 2,
-										}}
-									>
-										{onOpenThread ? (
-											<Pressable
-												onPress={() => onOpenThread(msg)}
-												accessibilityLabel="Reply in thread"
-												style={{
-													paddingHorizontal: 6,
-													paddingVertical: 3,
-													borderRadius: 4,
-												}}
-												className="flex-row items-center gap-1"
-											>
-												<CornerUpLeft size={12} color={SLATE.muted} />
+									<View className="flex-1 min-w-0 gap-0.5">
+										{!isGrouped ? (
+											<View className="flex-row items-baseline gap-2">
 												<Text
 													style={{
-														color: SLATE.muted,
-														fontSize: 11,
+														color: TEAMS_SLATE.text,
+														fontSize: 13.5,
 														fontWeight: "600",
 													}}
 												>
-													Reply
+													{authorName}
 												</Text>
-											</Pressable>
+												{timeLabel ? (
+													<Text
+														style={{
+															color: TEAMS_SLATE.subtle,
+															fontSize: 11,
+														}}
+													>
+														{timeLabel}
+													</Text>
+												) : null}
+											</View>
 										) : null}
 
+										<MessageBody body={msg.body} />
+
+										{replies.length > 0 && onOpenThread ? (
+											<Pressable
+												onPress={() => onOpenThread(msg)}
+												className="flex-row items-center gap-2 self-start mt-1"
+												style={{
+													backgroundColor: TEAMS_SLATE.surface,
+													borderWidth: 1,
+													borderColor: TEAMS_SLATE.border,
+													borderRadius: 6,
+													paddingHorizontal: 8,
+													paddingVertical: 4,
+												}}
+											>
+												<MessageSquare
+													size={12}
+													color={TEAMS_SLATE.accent}
+												/>
+												<Text
+													style={{
+														color: TEAMS_SLATE.accent,
+														fontSize: 12,
+														fontWeight: "600",
+													}}
+												>
+													{replies.length}{" "}
+													{replies.length === 1 ? "reply" : "replies"}
+												</Text>
+												{lastReplyTime ? (
+													<Text
+														style={{
+															color: TEAMS_SLATE.subtle,
+															fontSize: 11,
+														}}
+													>
+														Last reply {lastReplyTime}
+													</Text>
+												) : null}
+											</Pressable>
+										) : null}
+									</View>
+								</View>
+							</Pressable>
+
+							{showActions ? (
+								<View
+									// @ts-expect-error web pointer events keep toolbar active when hovering buttons
+									onPointerEnter={() => enterRow(msg.id)}
+									onPointerLeave={() => scheduleLeaveRow(msg.id)}
+									className="flex-row items-center gap-0.5"
+									style={{
+										position: "absolute",
+										right: compact ? 12 : 16,
+										top: -10,
+										backgroundColor: TEAMS_SLATE.elevated,
+										borderWidth: 1,
+										borderColor: TEAMS_SLATE.avatarBorder,
+										borderRadius: 6,
+										paddingHorizontal: 4,
+										paddingVertical: 2,
+										zIndex: 20,
+									}}
+								>
+									{onOpenThread ? (
 										<Pressable
+											onHoverIn={() => enterRow(msg.id)}
 											onPress={() => {
-												void onDeleteMessage(msg.id);
+												enterRow(msg.id);
+												onOpenThread(msg);
 											}}
-											disabled={isDeleting}
-											accessibilityLabel="Delete message"
+											accessibilityLabel="Reply in thread"
 											style={{
 												paddingHorizontal: 6,
 												paddingVertical: 3,
@@ -342,21 +387,53 @@ export function MessageStream({
 											}}
 											className="flex-row items-center gap-1"
 										>
-											<Trash2 size={12} color={SLATE.danger} />
+											<CornerUpLeft
+												size={12}
+												color={TEAMS_SLATE.muted}
+											/>
 											<Text
 												style={{
-													color: SLATE.danger,
+													color: TEAMS_SLATE.text,
 													fontSize: 11,
 													fontWeight: "600",
 												}}
 											>
-												{isDeleting ? "Deleting..." : "Delete"}
+												Reply
 											</Text>
 										</Pressable>
-									</View>
-								) : null}
-							</View>
-						</Pressable>
+									) : null}
+
+									<Pressable
+										onHoverIn={() => enterRow(msg.id)}
+										onPress={() => {
+											void onDeleteMessage(msg.id);
+										}}
+										disabled={isDeleting}
+										accessibilityLabel="Delete message"
+										style={{
+											paddingHorizontal: 6,
+											paddingVertical: 3,
+											borderRadius: 4,
+										}}
+										className="flex-row items-center gap-1"
+									>
+										<Trash2
+											size={12}
+											color={TEAMS_SLATE.danger}
+										/>
+										<Text
+											style={{
+												color: TEAMS_SLATE.danger,
+												fontSize: 11,
+												fontWeight: "600",
+											}}
+										>
+											{isDeleting ? "Deleting..." : "Delete"}
+										</Text>
+									</Pressable>
+								</View>
+							) : null}
+						</View>
 					</View>
 				);
 			})}

@@ -14,15 +14,15 @@ import { GifPicker } from "../../components/GifPicker";
 import { MessageStream, getInitials } from "../../components/MessageStream";
 import { ThreadDrawer } from "../../components/ThreadDrawer";
 
-const SLATE = {
-	canvas: "#1e1f22",
-	surface: "#27292e",
-	border: "#34373e",
-	text: "#f2f3f5",
-	muted: "#9ea3ae",
+const TEAMS_SLATE = {
+	canvas: "#1b1c20",
+	surface: "#26282e",
+	border: "#32353e",
+	text: "#f5f6f8",
+	muted: "#a0a6b2",
 	danger: "#f87171",
-	sendBg: "#3b3f48",
-	avatarBg: "#2e3138",
+	sendBg: "#343741",
+	avatarBg: "#2c2f38",
 };
 
 export default function DmDetail() {
@@ -77,34 +77,41 @@ export default function DmDetail() {
 	};
 
 	return (
-		<View className="flex-1 flex-row" style={{ backgroundColor: SLATE.canvas }}>
+		<View
+			className="flex-1 flex-row"
+			style={{ backgroundColor: TEAMS_SLATE.canvas }}
+		>
 			<View className="flex-1 min-w-0">
 				<View
-					className="flex-row items-center justify-between gap-3 px-5 py-3"
+					className="flex-row items-center justify-between gap-3 px-5 py-2.5"
 					style={{
-						backgroundColor: SLATE.canvas,
+						backgroundColor: TEAMS_SLATE.canvas,
 						borderBottomWidth: 1,
-						borderBottomColor: SLATE.border,
+						borderBottomColor: TEAMS_SLATE.border,
 					}}
 				>
 					<View className="flex-row items-center gap-2.5 min-w-0">
 						<View
 							style={{
-								width: 28,
-								height: 28,
-								borderRadius: 6,
-								backgroundColor: SLATE.avatarBg,
+								width: 30,
+								height: 30,
+								borderRadius: thread?.isGroup ? 7 : 999,
+								backgroundColor: TEAMS_SLATE.avatarBg,
 								borderWidth: 1,
-								borderColor: SLATE.border,
+								borderColor: TEAMS_SLATE.border,
 								alignItems: "center",
 								justifyContent: "center",
 							}}
 						>
 							{thread?.isGroup ? (
-								<Users size={13} color={SLATE.text} />
+								<Users size={13} color={TEAMS_SLATE.text} />
 							) : (
 								<Text
-									style={{ color: SLATE.text, fontSize: 11, fontWeight: "700" }}
+									style={{
+										color: TEAMS_SLATE.text,
+										fontSize: 11,
+										fontWeight: "600",
+									}}
 								>
 									{getInitials(threadTitle)}
 								</Text>
@@ -112,18 +119,29 @@ export default function DmDetail() {
 						</View>
 						<Text
 							numberOfLines={1}
-							style={{ color: SLATE.text, fontSize: 16, fontWeight: "700" }}
+							style={{
+								color: TEAMS_SLATE.text,
+								fontSize: 15,
+								fontWeight: "600",
+							}}
 						>
 							{threadTitle}
 						</Text>
 						{thread?.isGroup ? (
-							<Text style={{ color: SLATE.muted, fontSize: 12 }}>
+							<Text
+								style={{
+									color: TEAMS_SLATE.muted,
+									fontSize: 12,
+								}}
+							>
 								{thread.members.length} members
 							</Text>
 						) : null}
 					</View>
 					<Pressable onPress={() => router.push(orgHref("chat"))}>
-						<Text style={{ color: SLATE.muted, fontSize: 12 }}>All chats</Text>
+						<Text style={{ color: TEAMS_SLATE.muted, fontSize: 12 }}>
+							All chats
+						</Text>
 					</Pressable>
 				</View>
 
@@ -141,9 +159,9 @@ export default function DmDetail() {
 				{error ? (
 					<Text
 						style={{
-							color: SLATE.danger,
+							color: TEAMS_SLATE.danger,
 							fontSize: 12,
-							paddingHorizontal: 18,
+							paddingHorizontal: 20,
 							paddingVertical: 4,
 						}}
 					>
@@ -151,14 +169,17 @@ export default function DmDetail() {
 					</Text>
 				) : null}
 
-				<View className="px-4 pb-4 pt-2" style={{ backgroundColor: SLATE.canvas }}>
+				<View
+					className="px-5 pb-4 pt-2"
+					style={{ backgroundColor: TEAMS_SLATE.canvas }}
+				>
 					<View
-						className="flex-row items-center gap-2 px-3 py-2"
+						className="flex-row items-center gap-2 px-3 py-1.5"
 						style={{
-							backgroundColor: SLATE.surface,
+							backgroundColor: TEAMS_SLATE.surface,
 							borderWidth: 1,
-							borderColor: SLATE.border,
-							borderRadius: 10,
+							borderColor: TEAMS_SLATE.border,
+							borderRadius: 8,
 						}}
 					>
 						<EmojiPicker
@@ -170,18 +191,18 @@ export default function DmDetail() {
 									accessibilityLabel="Insert emoji"
 									className="p-1.5 justify-center items-center"
 								>
-									<Smile size={18} color={SLATE.muted} />
+									<Smile size={17} color={TEAMS_SLATE.muted} />
 								</Pressable>
 							}
 						/>
 						<GifPicker onSelectGif={handleSendGif} disabled={isSending} />
 						<TextInput
 							placeholder={`Message ${threadTitle}`}
-							placeholderTextColor={SLATE.muted}
+							placeholderTextColor={TEAMS_SLATE.muted}
 							value={draft}
 							onChangeText={setDraft}
 							onSubmitEditing={handleSend}
-							style={{ color: SLATE.text, fontSize: 14 }}
+							style={{ color: TEAMS_SLATE.text, fontSize: 13.5 }}
 							className="flex-1 px-2 py-1"
 						/>
 						<Pressable
@@ -189,16 +210,20 @@ export default function DmDetail() {
 							disabled={isSending}
 							accessibilityLabel="Send message"
 							style={{
-								backgroundColor: SLATE.sendBg,
+								backgroundColor: TEAMS_SLATE.sendBg,
 								borderRadius: 6,
 								paddingHorizontal: 10,
-								paddingVertical: 7,
+								paddingVertical: 6,
 							}}
 							className="flex-row items-center gap-1.5"
 						>
-							<Send size={14} color={SLATE.text} />
+							<Send size={13} color={TEAMS_SLATE.text} />
 							<Text
-								style={{ color: SLATE.text, fontSize: 13, fontWeight: "600" }}
+								style={{
+									color: TEAMS_SLATE.text,
+									fontSize: 12.5,
+									fontWeight: "600",
+								}}
 							>
 								{isSending ? "Sending..." : "Send"}
 							</Text>
