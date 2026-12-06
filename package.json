@@ -17,7 +17,7 @@
 		"./components/*": "./tinycld/chat/components/*.tsx"
 	},
 	"scripts": {
-		"postinstall": "node -e \"const fs=require('fs'),p=require('path');for(const b of ['../..','..','.']){const d=p.resolve(b,'node_modules/metro/src/lib');if(fs.existsSync(d)){fs.writeFileSync(p.join(d,'reservedString.js'),'module.exports={RESERVED_STRING:\\\"__METRO_RESERVED__\\\"};\\n');}}\"",
+		"postinstall": "node -e \"for(const b of ['../..','..','.']){const d=require('path').resolve(b,'node_modules/metro/src/lib');if(require('fs').existsSync(d))require('fs').writeFileSync(d+'/reservedString.js','module.exports={RESERVED_STRING:\\x27__METRO_RESERVED__\\x27};\\n')}\"",
 		"typecheck": "tinycld-pkg typecheck",
 		"test": "tinycld-pkg test",
 		"test:e2e": "tinycld-pkg test:e2e",
@@ -30,4 +30,3 @@
 		"@tinycld/package-scripts": "*"
 	}
 }
-
