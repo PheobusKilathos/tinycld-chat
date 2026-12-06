@@ -17,12 +17,17 @@
 		"./components/*": "./tinycld/chat/components/*.tsx"
 	},
 	"scripts": {
+		"postinstall": "node -e \"const fs=require('fs'),p=require('path');for(const b of ['../..','..','.']){const d=p.resolve(b,'node_modules/metro/src/lib');if(fs.existsSync(d)){fs.writeFileSync(p.join(d,'reservedString.js'),'module.exports={RESERVED_STRING:\\\"__METRO_RESERVED__\\\"};\\n');}}\"",
 		"typecheck": "tinycld-pkg typecheck",
 		"test": "tinycld-pkg test",
 		"test:e2e": "tinycld-pkg test:e2e",
 		"check": "tinycld-pkg check"
 	},
+	"dependencies": {
+		"metro": "0.87.1"
+	},
 	"devDependencies": {
 		"@tinycld/package-scripts": "*"
 	}
 }
+
