@@ -35,9 +35,10 @@ test("chat screen renders channels and direct messages", async ({ page }) => {
 	if (await chatNav.isVisible({ timeout: 5000 }).catch(() => false)) {
 		await chatNav.click();
 	} else {
-		await page.goto("/chat");
+		await page.goto("/a/chat");
 	}
 
+	await expect(page).toHaveURL(/\/a\/chat/, { timeout: 15000 });
 	await expect(page.getByText("Channels", { exact: true }).first()).toBeVisible(
 		{
 			timeout: 15000,
