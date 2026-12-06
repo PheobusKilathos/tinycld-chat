@@ -4,7 +4,7 @@ import { useRecord } from "@tinycld/core/lib/use-record";
 import { EmojiPicker } from "@tinycld/core/ui/emoji-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Hash, Send, Smile } from "lucide-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
 	useChannelMessages,
@@ -48,18 +48,27 @@ export default function ChatDetail() {
 	const userNames = useUserNames(allMessages.map((m) => m.author));
 	const [draft, setDraft] = useState("");
 	const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+	const inputRef = useRef<TextInput>(null);
 
 	const isDeletingChannel = channelId ? deletingChannelId === channelId : false;
 	const activeParent = activeThreadId
 		? (messages.find((m) => m.id === activeThreadId) ?? null)
 		: null;
 
+	const focusInput = () => {
+		requestAnimationFrame(() => {
+			inputRef.current?.focus();
+		});
+	};
+
 	const handleInsertEmoji = (glyph: string) => {
 		setDraft((prev) => `${prev}${glyph}`);
+		focusInput();
 	};
 
 	const handleSendGif = async (gifUrl: string) => {
 		await sendMessage(gifUrl);
+		focusInput();
 	};
 
 	const handleSend = async () => {
@@ -67,6 +76,7 @@ export default function ChatDetail() {
 		if (sent) {
 			setDraft("");
 		}
+		focusInput();
 	};
 
 	const handleDeleteChannel = async () => {
@@ -184,18 +194,24 @@ export default function ChatDetail() {
 						/>
 						<GifPicker onSelectGif={handleSendGif} disabled={isSending} />
 						<TextInput
+							ref={inputRef}
 							placeholder={
 								channel?.name ? `Message #${channel.name}` : "Write a message..."
 							}
 							placeholderTextColor={SLATE.muted}
 							value={draft}
 							onChangeText={setDraft}
-							onSubmitEditing={handleSend}
+							onSubmitEditing={() => {
+								void handleSend();
+							}}
+							blurOnSubmit={false}
 							style={{ color: SLATE.text, fontSize: 14 }}
 							className="flex-1 px-2 py-1"
 						/>
 						<Pressable
-							onPress={handleSend}
+							onPress={() => {
+								void handleSend();
+							}}
 							disabled={isSending}
 							accessibilityLabel="Send message"
 							style={{

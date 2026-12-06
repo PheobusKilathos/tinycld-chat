@@ -2,7 +2,7 @@ import { useOrgHref } from "@tinycld/core/lib/org-routes";
 import { EmojiPicker } from "@tinycld/core/ui/emoji-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Send, Smile, Users } from "lucide-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
 	formatDmThreadTitle,
@@ -56,17 +56,26 @@ export default function DmDetail() {
 
 	const [draft, setDraft] = useState("");
 	const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+	const inputRef = useRef<TextInput>(null);
 
 	const activeParent = activeThreadId
 		? (messages.find((m) => m.id === activeThreadId) ?? null)
 		: null;
 
+	const focusInput = () => {
+		requestAnimationFrame(() => {
+			inputRef.current?.focus();
+		});
+	};
+
 	const handleInsertEmoji = (glyph: string) => {
 		setDraft((prev) => `${prev}${glyph}`);
+		focusInput();
 	};
 
 	const handleSendGif = async (gifUrl: string) => {
 		await sendDmMessage(gifUrl);
+		focusInput();
 	};
 
 	const handleSend = async () => {
@@ -74,6 +83,7 @@ export default function DmDetail() {
 		if (sent) {
 			setDraft("");
 		}
+		focusInput();
 	};
 
 	return (
@@ -197,16 +207,22 @@ export default function DmDetail() {
 						/>
 						<GifPicker onSelectGif={handleSendGif} disabled={isSending} />
 						<TextInput
+							ref={inputRef}
 							placeholder={`Message ${threadTitle}`}
 							placeholderTextColor={TEAMS_SLATE.muted}
 							value={draft}
 							onChangeText={setDraft}
-							onSubmitEditing={handleSend}
+							onSubmitEditing={() => {
+								void handleSend();
+							}}
+							blurOnSubmit={false}
 							style={{ color: TEAMS_SLATE.text, fontSize: 13.5 }}
 							className="flex-1 px-2 py-1"
 						/>
 						<Pressable
-							onPress={handleSend}
+							onPress={() => {
+								void handleSend();
+							}}
 							disabled={isSending}
 							accessibilityLabel="Send message"
 							style={{

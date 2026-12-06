@@ -1,6 +1,6 @@
 import { EmojiPicker } from "@tinycld/core/ui/emoji-picker";
 import { Send, Smile, X } from "lucide-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { GifPicker } from "./GifPicker";
 import { MessageBody } from "./MessageBody";
@@ -43,18 +43,27 @@ export function ThreadDrawer({
 	onClose: () => void;
 }) {
 	const [replyDraft, setReplyDraft] = useState("");
+	const inputRef = useRef<TextInput>(null);
 	const parentAuthor = userNames.get(parentMessage.author) ?? parentMessage.author;
 	const parentTime = formatTime(parentMessage.created);
+
+	const focusInput = () => {
+		requestAnimationFrame(() => {
+			inputRef.current?.focus();
+		});
+	};
 
 	const handleSend = async () => {
 		const sent = await onSendReply(replyDraft, parentMessage.id);
 		if (sent) {
 			setReplyDraft("");
 		}
+		focusInput();
 	};
 
 	const handleSendGif = async (gifUrl: string) => {
 		await onSendReply(gifUrl, parentMessage.id);
+		focusInput();
 	};
 
 	return (
@@ -158,7 +167,10 @@ export function ThreadDrawer({
 				>
 					<EmojiPicker
 						placement="top-start"
-						onPick={(glyph) => setReplyDraft((prev) => `${prev}${glyph}`)}
+						onPick={(glyph) => {
+							setReplyDraft((prev) => `${prev}${glyph}`);
+							focusInput();
+						}}
 						trigger={
 							<Pressable
 								disabled={isSending}
@@ -171,16 +183,22 @@ export function ThreadDrawer({
 					/>
 					<GifPicker onSelectGif={handleSendGif} disabled={isSending} />
 					<TextInput
+						ref={inputRef}
 						placeholder="Reply in thread..."
 						placeholderTextColor={SLATE.muted}
 						value={replyDraft}
 						onChangeText={setReplyDraft}
-						onSubmitEditing={handleSend}
+						onSubmitEditing={() => {
+							void handleSend();
+						}}
+						blurOnSubmit={false}
 						style={{ color: SLATE.text, fontSize: 13 }}
 						className="flex-1 px-1.5 py-1"
 					/>
 					<Pressable
-						onPress={handleSend}
+						onPress={() => {
+							void handleSend();
+						}}
 						disabled={isSending}
 						accessibilityLabel="Send thread reply"
 						style={{
