@@ -38,8 +38,14 @@ test("chat screen renders channels and direct messages", async ({ page }) => {
 		await page.goto("/chat");
 	}
 
-	await expect(page.getByText("Chat Channels")).toBeVisible({ timeout: 15000 });
-	await expect(page.getByText("Direct Messages")).toBeVisible({
+	await expect(page.getByText("Channels", { exact: true }).first()).toBeVisible(
+		{
+			timeout: 15000,
+		},
+	);
+	await expect(
+		page.getByText("Direct Messages & Group DMs").first(),
+	).toBeVisible({
 		timeout: 15000,
 	});
 });
