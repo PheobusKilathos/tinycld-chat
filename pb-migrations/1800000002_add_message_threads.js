@@ -36,16 +36,15 @@ migrate(
 	},
 	(app) => {
 		const channelMessages = app.findCollectionByNameOrId("chat_messages");
-		if (channelMessages && channelMessages.fields.getByName("parent_id")) {
+		if (channelMessages?.fields.getByName("parent_id")) {
 			channelMessages.fields.removeByName("parent_id");
 			app.save(channelMessages);
 		}
 
 		const dmMessages = app.findCollectionByNameOrId("chat_dm_messages");
-		if (dmMessages && dmMessages.fields.getByName("parent_id")) {
+		if (dmMessages?.fields.getByName("parent_id")) {
 			dmMessages.fields.removeByName("parent_id");
 			app.save(dmMessages);
 		}
 	},
 );
-

@@ -4,15 +4,13 @@ migrate(
 	(app) => {
 		const channelMessages = app.findCollectionByNameOrId("chat_messages");
 		if (channelMessages) {
-			channelMessages.deleteRule =
-				`@request.auth.id != "" && (author = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin")`;
+			channelMessages.deleteRule = `@request.auth.id != "" && (author = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin")`;
 			app.save(channelMessages);
 		}
 
 		const dmThreads = app.findCollectionByNameOrId("chat_dm_threads");
 		if (dmThreads) {
-			const threadRule =
-				`@request.auth.id != "" && (user_a = @request.auth.id || user_b = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin")`;
+			const threadRule = `@request.auth.id != "" && (user_a = @request.auth.id || user_b = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin")`;
 			dmThreads.listRule = threadRule;
 			dmThreads.viewRule = threadRule;
 			dmThreads.updateRule = threadRule;
@@ -22,8 +20,7 @@ migrate(
 
 		const dmMessages = app.findCollectionByNameOrId("chat_dm_messages");
 		if (dmMessages) {
-			dmMessages.deleteRule =
-				`@request.auth.id != "" && (author = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin")`;
+			dmMessages.deleteRule = `@request.auth.id != "" && (author = @request.auth.id || @request.auth.role = "owner" || @request.auth.role = "admin")`;
 			app.save(dmMessages);
 		}
 	},
@@ -41,4 +38,3 @@ migrate(
 		}
 	},
 );
-

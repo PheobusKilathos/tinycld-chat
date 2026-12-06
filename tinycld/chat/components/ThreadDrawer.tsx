@@ -6,9 +6,9 @@ import { GifPicker } from "./GifPicker";
 import { MessageBody } from "./MessageBody";
 import {
 	type ChatMessageItem,
-	MessageStream,
 	formatTime,
 	getInitials,
+	MessageStream,
 } from "./MessageStream";
 
 const SLATE = {
@@ -39,12 +39,13 @@ export function ThreadDrawer({
 	isSending: boolean;
 	deletingId: string | null;
 	onSendReply: (body: string, parentId: string) => Promise<unknown>;
-	onDeleteMessage: (id: string) => Promise<unknown> | void;
+	onDeleteMessage: (id: string) => Promise<unknown> | undefined;
 	onClose: () => void;
 }) {
 	const [replyDraft, setReplyDraft] = useState("");
 	const inputRef = useRef<TextInput>(null);
-	const parentAuthor = userNames.get(parentMessage.author) ?? parentMessage.author;
+	const parentAuthor =
+		userNames.get(parentMessage.author) ?? parentMessage.author;
 	const parentTime = formatTime(parentMessage.created);
 
 	const focusInput = () => {
@@ -82,9 +83,7 @@ export function ThreadDrawer({
 				style={{ borderBottomWidth: 1, borderBottomColor: SLATE.border }}
 			>
 				<View className="flex-row items-baseline gap-2">
-					<Text
-						style={{ color: SLATE.text, fontSize: 15, fontWeight: "700" }}
-					>
+					<Text style={{ color: SLATE.text, fontSize: 15, fontWeight: "700" }}>
 						Thread
 					</Text>
 					<Text style={{ color: SLATE.muted, fontSize: 12 }}>
@@ -215,4 +214,3 @@ export function ThreadDrawer({
 		</View>
 	);
 }
-

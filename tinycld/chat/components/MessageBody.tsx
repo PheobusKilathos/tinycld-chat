@@ -41,4 +41,3 @@ export function MessageBody({ body }: { body: string }) {
 		</Text>
 	);
 }
-

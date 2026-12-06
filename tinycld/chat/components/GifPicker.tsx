@@ -1,3 +1,4 @@
+import { serverFetch } from "@tinycld/core/lib/server-fetch";
 import { useThemeColor } from "@tinycld/core/lib/use-app-theme";
 import { Popover } from "@tinycld/core/ui/popover";
 import { useEffect, useState } from "react";
@@ -25,7 +26,7 @@ async function fetchGifs(query: string): Promise<GifItem[]> {
 		? `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(GIPHY_API_KEY)}&q=${encodeURIComponent(trimmed)}&limit=18&rating=pg-13`
 		: `https://api.giphy.com/v1/gifs/trending?api_key=${encodeURIComponent(GIPHY_API_KEY)}&limit=18&rating=pg-13`;
 
-	const res = await fetch(endpoint);
+	const res = await serverFetch(endpoint);
 	if (!res.ok) {
 		throw new Error(`GIPHY request failed (${res.status})`);
 	}

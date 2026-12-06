@@ -13,7 +13,7 @@ import {
 } from "../../../../hooks/useChat";
 import { ConfirmModal } from "../../components/ConfirmModal";
 import { GifPicker } from "../../components/GifPicker";
-import { MessageStream, getInitials } from "../../components/MessageStream";
+import { getInitials, MessageStream } from "../../components/MessageStream";
 import { ThreadDrawer } from "../../components/ThreadDrawer";
 
 const TEAMS_SLATE = {
@@ -332,7 +332,7 @@ export default function DmDetail() {
 
 			<ConfirmModal
 				visible={confirmDeleteThread}
-				title={"Delete " + threadTitle + "?"}
+				title={`Delete ${threadTitle}?`}
 				description="This permanently deletes this conversation and its messages."
 				confirmLabel="Delete chat"
 				isBusy={isDeletingThread}
@@ -344,4 +344,3 @@ export default function DmDetail() {
 		</View>
 	);
 }
-

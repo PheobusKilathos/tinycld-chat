@@ -23,8 +23,7 @@ migrate(
 					}),
 				);
 			}
-			const memberRule =
-				`@request.auth.id != "" && (user_a = @request.auth.id || user_b = @request.auth.id || members ~ @request.auth.id)`;
+			const memberRule = `@request.auth.id != "" && (user_a = @request.auth.id || user_b = @request.auth.id || members ~ @request.auth.id)`;
 			dmThreads.listRule = memberRule;
 			dmThreads.viewRule = memberRule;
 			dmThreads.createRule = memberRule;
@@ -35,8 +34,7 @@ migrate(
 
 		const dmMessages = app.findCollectionByNameOrId("chat_dm_messages");
 		if (dmMessages) {
-			const msgMemberRule =
-				`@request.auth.id != "" && (thread.user_a = @request.auth.id || thread.user_b = @request.auth.id || thread.members ~ @request.auth.id)`;
+			const msgMemberRule = `@request.auth.id != "" && (thread.user_a = @request.auth.id || thread.user_b = @request.auth.id || thread.members ~ @request.auth.id)`;
 			dmMessages.listRule = msgMemberRule;
 			dmMessages.viewRule = msgMemberRule;
 			dmMessages.createRule = `@request.auth.id != "" && author = @request.auth.id && (thread.user_a = @request.auth.id || thread.user_b = @request.auth.id || thread.members ~ @request.auth.id)`;
@@ -52,8 +50,7 @@ migrate(
 			if (dmThreads.fields.getByName("title")) {
 				dmThreads.fields.removeByName("title");
 			}
-			const legacyRule =
-				`@request.auth.id != "" && (user_a = @request.auth.id || user_b = @request.auth.id)`;
+			const legacyRule = `@request.auth.id != "" && (user_a = @request.auth.id || user_b = @request.auth.id)`;
 			dmThreads.listRule = legacyRule;
 			dmThreads.viewRule = legacyRule;
 			dmThreads.createRule = legacyRule;
@@ -63,4 +60,3 @@ migrate(
 		}
 	},
 );
-

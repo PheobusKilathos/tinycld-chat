@@ -47,7 +47,7 @@ export function formatTime(created?: string): string | null {
 	return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-function formatDayAndTime(created?: string): string | null {
+function getDayDiffFromToday(created?: string): number | null {
 	if (!created) return null;
 	const d = new Date(created);
 	if (Number.isNaN(d.getTime())) return null;
@@ -59,9 +59,21 @@ function formatDayAndTime(created?: string): string | null {
 		now.getDate(),
 	);
 	const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-	const diffDays = Math.round(
-		(startOfToday.getTime() - startOfDay.getTime()) / 86400000,
-	);
+	return {
+		date: d,
+		now,
+		diffDays: Math.round(
+			(startOfToday.getTime() - startOfDay.getTime()) / 86400000,
+		),
+	}.diffDays;
+}
+
+function formatDayAndTime(created?: string): string | null {
+	if (!created) return null;
+	const d = new Date(created);
+	if (Number.isNaN(d.getTime())) return null;
+
+	const diffDays = getDayDiffFromToday(created);
 	const timePart = d.toLocaleTimeString([], {
 		hour: "numeric",
 		minute: "2-digit",
@@ -87,15 +99,7 @@ function formatDateDivider(created?: string): string | null {
 	if (Number.isNaN(d.getTime())) return null;
 
 	const now = new Date();
-	const startOfToday = new Date(
-		now.getFullYear(),
-		now.getMonth(),
-		now.getDate(),
-	);
-	const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-	const diffDays = Math.round(
-		(startOfToday.getTime() - startOfDay.getTime()) / 86400000,
-	);
+	const diffDays = getDayDiffFromToday(created);
 
 	if (diffDays === 0) return "Today";
 	if (diffDays === 1) return "Yesterday";
@@ -106,6 +110,175 @@ function formatDateDivider(created?: string): string | null {
 		day: "numeric",
 		...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
 	});
+}
+
+function MessageDateDivider({ label }: { label: string | null }) {
+	if (!label) return null;
+	return (
+		<View className="items-center my-3">
+			<Text
+				style={{
+					color: BUBBLE_THEME.subtle,
+					fontSize: 11.5,
+					fontWeight: "500",
+				}}
+			>
+				{label}
+			</Text>
+		</View>
+	);
+}
+
+function MessageThreadPill({
+	msg,
+	replies,
+	onOpenThread,
+}: {
+	msg: ChatMessageItem;
+	replies: ChatMessageItem[];
+	onOpenThread?: (message: ChatMessageItem) => void;
+}) {
+	if (replies.length === 0 || !onOpenThread) return null;
+	const lastReply = replies[replies.length - 1];
+	const lastReplyTime = formatTime(lastReply?.created);
+	const replyNoun = replies.length === 1 ? "reply" : "replies";
+
+	return (
+		<Pressable
+			onPress={() => onOpenThread(msg)}
+			className="flex-row items-center gap-1.5 self-start mt-0.5"
+			style={{
+				backgroundColor: BUBBLE_THEME.canvas,
+				borderWidth: 1,
+				borderColor: BUBBLE_THEME.incomingBorder,
+				borderRadius: 6,
+				paddingHorizontal: 7,
+				paddingVertical: 3,
+			}}
+		>
+			<MessageSquare size={11} color={BUBBLE_THEME.accent} />
+			<Text
+				style={{
+					color: BUBBLE_THEME.accent,
+					fontSize: 11.5,
+					fontWeight: "600",
+				}}
+			>
+				{replies.length} {replyNoun}
+			</Text>
+			{lastReplyTime ? (
+				<Text
+					style={{
+						color: BUBBLE_THEME.subtle,
+						fontSize: 10.5,
+					}}
+				>
+					Last reply {lastReplyTime}
+				</Text>
+			) : null}
+		</Pressable>
+	);
+}
+
+interface MessageActionBarProps {
+	msg: ChatMessageItem;
+	isOwn: boolean;
+	canDelete: boolean;
+	isDeleting: boolean;
+	onOpenThread?: (message: ChatMessageItem) => void;
+	onEnterRow: (id: string) => void;
+	onLeaveRow: (id: string) => void;
+	onRequestDelete: (message: ChatMessageItem) => void;
+}
+
+function MessageActionBar({
+	msg,
+	isOwn,
+	canDelete,
+	isDeleting,
+	onOpenThread,
+	onEnterRow,
+	onLeaveRow,
+	onRequestDelete,
+}: MessageActionBarProps) {
+	return (
+		<View
+			// @ts-expect-error web pointer events keep toolbar active when hovering buttons
+			onPointerEnter={() => onEnterRow(msg.id)}
+			onPointerLeave={() => onLeaveRow(msg.id)}
+			className="flex-row items-center gap-0.5"
+			style={{
+				position: "absolute",
+				right: isOwn ? 0 : undefined,
+				left: isOwn ? undefined : 38,
+				top: -12,
+				backgroundColor: BUBBLE_THEME.elevated,
+				borderWidth: 1,
+				borderColor: BUBBLE_THEME.outgoingBorder,
+				borderRadius: 6,
+				paddingHorizontal: 4,
+				paddingVertical: 2,
+				zIndex: 20,
+			}}
+		>
+			{onOpenThread ? (
+				<Pressable
+					onHoverIn={() => onEnterRow(msg.id)}
+					onPress={() => {
+						onEnterRow(msg.id);
+						onOpenThread(msg);
+					}}
+					accessibilityLabel="Reply in thread"
+					style={{
+						paddingHorizontal: 6,
+						paddingVertical: 3,
+						borderRadius: 4,
+					}}
+					className="flex-row items-center gap-1"
+				>
+					<CornerUpLeft size={12} color={BUBBLE_THEME.muted} />
+					<Text
+						style={{
+							color: BUBBLE_THEME.text,
+							fontSize: 11,
+							fontWeight: "600",
+						}}
+					>
+						Reply
+					</Text>
+				</Pressable>
+			) : null}
+
+			{canDelete ? (
+				<Pressable
+					onHoverIn={() => onEnterRow(msg.id)}
+					onPress={() => {
+						onEnterRow(msg.id);
+						onRequestDelete(msg);
+					}}
+					disabled={isDeleting}
+					accessibilityLabel="Delete message"
+					style={{
+						paddingHorizontal: 6,
+						paddingVertical: 3,
+						borderRadius: 4,
+					}}
+					className="flex-row items-center gap-1"
+				>
+					<Trash2 size={12} color={BUBBLE_THEME.danger} />
+					<Text
+						style={{
+							color: BUBBLE_THEME.danger,
+							fontSize: 11,
+							fontWeight: "600",
+						}}
+					>
+						{isDeleting ? "Deleting..." : "Delete"}
+					</Text>
+				</Pressable>
+			) : null}
+		</View>
+	);
 }
 
 interface MessageStreamRowProps {
@@ -154,25 +327,9 @@ function MessageStreamRow({
 	const showActions =
 		(isHovered || isDeleting) && (Boolean(onOpenThread) || canDelete);
 
-	const lastReply =
-		replies.length > 0 ? replies[replies.length - 1] : undefined;
-	const lastReplyTime = formatTime(lastReply?.created);
-
 	return (
 		<View>
-			{dateLabel ? (
-				<View className="items-center my-3">
-					<Text
-						style={{
-							color: BUBBLE_THEME.subtle,
-							fontSize: 11.5,
-							fontWeight: "500",
-						}}
-					>
-						{dateLabel}
-					</Text>
-				</View>
-			) : null}
+			<MessageDateDivider label={dateLabel} />
 
 			<View
 				// @ts-expect-error web pointer events keep hover stable across child buttons
@@ -268,122 +425,25 @@ function MessageStreamRow({
 						className="gap-1.5"
 					>
 						<MessageBody body={msg.body} />
-
-						{replies.length > 0 && onOpenThread ? (
-							<Pressable
-								onPress={() => onOpenThread(msg)}
-								className="flex-row items-center gap-1.5 self-start mt-0.5"
-								style={{
-									backgroundColor: BUBBLE_THEME.canvas,
-									borderWidth: 1,
-									borderColor: BUBBLE_THEME.incomingBorder,
-									borderRadius: 6,
-									paddingHorizontal: 7,
-									paddingVertical: 3,
-								}}
-							>
-								<MessageSquare size={11} color={BUBBLE_THEME.accent} />
-								<Text
-									style={{
-										color: BUBBLE_THEME.accent,
-										fontSize: 11.5,
-										fontWeight: "600",
-									}}
-								>
-									{replies.length} {replies.length === 1 ? "reply" : "replies"}
-								</Text>
-								{lastReplyTime ? (
-									<Text
-										style={{
-											color: BUBBLE_THEME.subtle,
-											fontSize: 10.5,
-										}}
-									>
-										Last reply {lastReplyTime}
-									</Text>
-								) : null}
-							</Pressable>
-						) : null}
+						<MessageThreadPill
+							msg={msg}
+							replies={replies}
+							onOpenThread={onOpenThread}
+						/>
 					</Pressable>
 				</View>
 
 				{showActions ? (
-					<View
-						// @ts-expect-error web pointer events keep toolbar active when hovering buttons
-						onPointerEnter={() => onEnterRow(msg.id)}
-						onPointerLeave={() => onLeaveRow(msg.id)}
-						className="flex-row items-center gap-0.5"
-						style={{
-							position: "absolute",
-							right: isOwn ? 0 : undefined,
-							left: isOwn ? undefined : 38,
-							top: -12,
-							backgroundColor: BUBBLE_THEME.elevated,
-							borderWidth: 1,
-							borderColor: BUBBLE_THEME.outgoingBorder,
-							borderRadius: 6,
-							paddingHorizontal: 4,
-							paddingVertical: 2,
-							zIndex: 20,
-						}}
-					>
-						{onOpenThread ? (
-							<Pressable
-								onHoverIn={() => onEnterRow(msg.id)}
-								onPress={() => {
-									onEnterRow(msg.id);
-									onOpenThread(msg);
-								}}
-								accessibilityLabel="Reply in thread"
-								style={{
-									paddingHorizontal: 6,
-									paddingVertical: 3,
-									borderRadius: 4,
-								}}
-								className="flex-row items-center gap-1"
-							>
-								<CornerUpLeft size={12} color={BUBBLE_THEME.muted} />
-								<Text
-									style={{
-										color: BUBBLE_THEME.text,
-										fontSize: 11,
-										fontWeight: "600",
-									}}
-								>
-									Reply
-								</Text>
-							</Pressable>
-						) : null}
-
-						{canDelete ? (
-							<Pressable
-								onHoverIn={() => onEnterRow(msg.id)}
-								onPress={() => {
-									onEnterRow(msg.id);
-									onRequestDelete(msg);
-								}}
-								disabled={isDeleting}
-								accessibilityLabel="Delete message"
-								style={{
-									paddingHorizontal: 6,
-									paddingVertical: 3,
-									borderRadius: 4,
-								}}
-								className="flex-row items-center gap-1"
-							>
-								<Trash2 size={12} color={BUBBLE_THEME.danger} />
-								<Text
-									style={{
-										color: BUBBLE_THEME.danger,
-										fontSize: 11,
-										fontWeight: "600",
-									}}
-								>
-									{isDeleting ? "Deleting..." : "Delete"}
-								</Text>
-							</Pressable>
-						) : null}
-					</View>
+					<MessageActionBar
+						msg={msg}
+						isOwn={isOwn}
+						canDelete={canDelete}
+						isDeleting={isDeleting}
+						onOpenThread={onOpenThread}
+						onEnterRow={onEnterRow}
+						onLeaveRow={onLeaveRow}
+						onRequestDelete={onRequestDelete}
+					/>
 				) : null}
 			</View>
 		</View>

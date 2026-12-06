@@ -172,7 +172,10 @@ export default function ChatDetail() {
 					</Text>
 				) : null}
 
-				<View className="px-4 pb-4 pt-2" style={{ backgroundColor: SLATE.canvas }}>
+				<View
+					className="px-4 pb-4 pt-2"
+					style={{ backgroundColor: SLATE.canvas }}
+				>
 					<View
 						className="flex-row items-center gap-2 px-3 py-2"
 						style={{
@@ -199,7 +202,9 @@ export default function ChatDetail() {
 						<TextInput
 							ref={inputRef}
 							placeholder={
-								channel?.name ? `Message #${channel.name}` : "Write a message..."
+								channel?.name
+									? `Message #${channel.name}`
+									: "Write a message..."
 							}
 							placeholderTextColor={SLATE.muted}
 							value={draft}
@@ -263,4 +268,3 @@ export default function ChatDetail() {
 		</View>
 	);
 }
-

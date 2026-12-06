@@ -10,8 +10,8 @@ import {
 	useDirectMessages,
 	useUserNames,
 } from "../../../hooks/useChat";
-import type { ChatChannel, ChatDmThread } from "../types";
 import { ConfirmModal } from "../components/ConfirmModal";
+import type { ChatChannel, ChatDmThread } from "../types";
 
 const SLATE = {
 	canvas: "#1e1f22",
@@ -30,7 +30,7 @@ type PendingTarget =
 			kind: "dm";
 			thread: ChatDmThread & { otherUserIds: string[]; isGroup: boolean };
 			label: string;
-		};
+	  };
 
 export default function ChatIndex() {
 	const router = useRouter();
@@ -63,7 +63,9 @@ export default function ChatIndex() {
 	const [description, setDescription] = useState("");
 	const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
 	const [groupTitle, setGroupTitle] = useState("");
-	const [pendingTarget, setPendingTarget] = useState<PendingTarget | null>(null);
+	const [pendingTarget, setPendingTarget] = useState<PendingTarget | null>(
+		null,
+	);
 
 	const toggleUser = (userId: string) => {
 		setSelectedUserIds((prev) =>
@@ -207,9 +209,7 @@ export default function ChatIndex() {
 										>
 											<Pressable
 												onPress={() =>
-													router.push(
-														orgHref("chat/[id]", { id: channel.id }),
-													)
+													router.push(orgHref("chat/[id]", { id: channel.id }))
 												}
 												className="flex-1 gap-1"
 											>
@@ -299,7 +299,8 @@ export default function ChatIndex() {
 										fontWeight: "600",
 									}}
 								>
-									Quick DM (click for 1-on-1, or select multiple to start a group DM)
+									Quick DM (click for 1-on-1, or select multiple to start a
+									group DM)
 								</Text>
 
 								<View className="flex-row flex-wrap gap-2">
@@ -338,9 +339,7 @@ export default function ChatIndex() {
 															? SLATE.selected
 															: SLATE.canvas,
 														borderWidth: 1,
-														borderColor: isSelected
-															? "#60a5fa"
-															: SLATE.border,
+														borderColor: isSelected ? "#60a5fa" : SLATE.border,
 														borderRadius: 6,
 														paddingHorizontal: 8,
 														paddingVertical: 6,
@@ -348,9 +347,7 @@ export default function ChatIndex() {
 												>
 													<Text
 														style={{
-															color: isSelected
-																? "#93c5fd"
-																: SLATE.muted,
+															color: isSelected ? "#93c5fd" : SLATE.muted,
 															fontSize: 11,
 															fontWeight: "600",
 														}}
@@ -511,9 +508,9 @@ export default function ChatIndex() {
 				visible={Boolean(pendingTarget)}
 				title={
 					pendingTarget?.kind === "channel"
-						? "Delete #" + pendingTarget.channel.name + "?"
+						? `Delete #${pendingTarget.channel.name}?`
 						: pendingTarget?.kind === "dm"
-							? "Delete " + pendingTarget.label + "?"
+							? `Delete ${pendingTarget.label}?`
 							: ""
 				}
 				description={
@@ -524,9 +521,7 @@ export default function ChatIndex() {
 							: ""
 				}
 				confirmLabel={
-					pendingTarget?.kind === "channel"
-						? "Delete channel"
-						: "Delete chat"
+					pendingTarget?.kind === "channel" ? "Delete channel" : "Delete chat"
 				}
 				isBusy={Boolean(deletingId || deletingThreadId)}
 				onConfirm={() => {
@@ -537,4 +532,3 @@ export default function ChatIndex() {
 		</>
 	);
 }
-

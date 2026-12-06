@@ -46,7 +46,11 @@ export function formatUserLabel(row: {
 	return row.name || row.username || row.email || row.id;
 }
 
-function normalizeMembers(raw: unknown, userA: string, userB: string): string[] {
+function normalizeMembers(
+	raw: unknown,
+	userA: string,
+	userB: string,
+): string[] {
 	const parsed = Array.isArray(raw)
 		? raw
 		: typeof raw === "string" && raw.trim().startsWith("[")
@@ -70,9 +74,7 @@ export function formatDmThreadTitle(
 	const custom = thread.title?.trim();
 	if (custom) return custom;
 	if (thread.otherUserIds.length === 0) return "Direct Message";
-	return thread.otherUserIds
-		.map((id) => userNames.get(id) ?? id)
-		.join(", ");
+	return thread.otherUserIds.map((id) => userNames.get(id) ?? id).join(", ");
 }
 
 export function useChatUsers(options?: { enabled?: boolean }) {
@@ -413,7 +415,9 @@ export function useDirectMessages() {
 			}
 
 			const rawIds =
-				typeof targetUserIds === "string" ? [targetUserIds] : [...targetUserIds];
+				typeof targetUserIds === "string"
+					? [targetUserIds]
+					: [...targetUserIds];
 			const others = [
 				...new Set(rawIds.filter((id) => Boolean(id) && id !== user.id)),
 			];
@@ -592,4 +596,3 @@ export function useDmThreadMessages(threadId: string | undefined) {
 		deleteDmMessage,
 	};
 }
-
