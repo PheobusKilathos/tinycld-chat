@@ -1,4 +1,5 @@
 import { useOrgHref } from "@tinycld/core/lib/org-routes";
+import { useStore } from "@tinycld/core/lib/pocketbase";
 import { EmojiPicker } from "@tinycld/core/ui/emoji-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Send, Smile, Users } from "lucide-react-native";
@@ -26,17 +27,29 @@ const TEAMS_SLATE = {
 	avatarBg: "#2c2f38",
 };
 
+async function awaitStoreOp(opResult: unknown): Promise<void> {
+	if (
+		opResult &&
+		typeof (opResult as { persisted?: Promise<unknown> }).persisted !==
+			"undefined"
+	) {
+		await (opResult as { persisted: Promise<unknown> }).persisted;
+	} else if (
+		opResult &&
+		typeof (opResult as Promise<unknown>).then === "function"
+	) {
+		await (opResult as Promise<unknown>);
+	}
+}
+
 export default function DmDetail() {
 	const { id } = useLocalSearchParams<{ id: string }>();
 	const threadId = Array.isArray(id) ? id[0] : id;
 	const router = useRouter();
 	const orgHref = useOrgHref();
 
-	const {
-		threads,
-		deleteDmThread,
-		deletingId: deletingThreadId,
-	} = useDirectMessages();
+	const [threadsStore] = useStore("chat_dm_threads");
+	const { threads } = useDirectMessages();
 	const thread = threads.find((t) => t.id === threadId);
 	const {
 		messages,
@@ -62,9 +75,10 @@ export default function DmDetail() {
 	const [draft, setDraft] = useState("");
 	const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
 	const [confirmDeleteThread, setConfirmDeleteThread] = useState(false);
+	const [isDeletingThread, setIsDeletingThread] = useState(false);
+	const [deleteErr, setDeleteErr] = useState<string | null>(null);
 	const inputRef = useRef<TextInput>(null);
 
-	const isDeletingThread = threadId ? deletingThreadId === threadId : false;
 	const activeParent = activeThreadId
 		? (messages.find((m) => m.id === activeThreadId) ?? null)
 		: null;
@@ -96,11 +110,25 @@ export default function DmDetail() {
 	const handleDeleteThread = async () => {
 		if (!threadId) return;
 		setConfirmDeleteThread(false);
-		const ok = await deleteDmThread(threadId);
-		if (ok) {
+		setDeleteErr(null);
+		setIsDeletingThread(true);
+		try {
+			const tx = threadsStore.delete(threadId);
+			await awaitStoreOp(tx);
 			router.push(orgHref("chat"));
+		} catch (err) {
+			const msg =
+				err instanceof Error
+					? err.message
+					: "Failed to delete direct message thread.";
+			console.error("[tinycld-chat] handleDeleteThread error:", err);
+			setDeleteErr(msg);
+		} finally {
+			setIsDeletingThread(false);
 		}
 	};
+
+	const displayError = deleteErr ?? error;
 
 	return (
 		<View
@@ -207,7 +235,7 @@ export default function DmDetail() {
 					onOpenThread={(msg) => setActiveThreadId(msg.id)}
 				/>
 
-				{error ? (
+				{displayError ? (
 					<Text
 						style={{
 							color: TEAMS_SLATE.danger,
@@ -216,7 +244,7 @@ export default function DmDetail() {
 							paddingVertical: 4,
 						}}
 					>
-						{error}
+						{displayError}
 					</Text>
 				) : null}
 
@@ -304,7 +332,7 @@ export default function DmDetail() {
 
 			<ConfirmModal
 				visible={confirmDeleteThread}
-				title={`Delete ${threadTitle}?`}
+				title={"Delete " + threadTitle + "?"}
 				description="This permanently deletes this conversation and its messages."
 				confirmLabel="Delete chat"
 				isBusy={isDeletingThread}
