@@ -1,6 +1,6 @@
 import { useOrgHref } from "@tinycld/core/lib/org-routes";
-import { useThemeColor } from "@tinycld/core/lib/use-app-theme";
 import { useRouter } from "expo-router";
+import { Hash } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {
@@ -10,11 +10,19 @@ import {
 	useUserNames,
 } from "../../../hooks/useChat";
 
+const SLATE = {
+	canvas: "#1e1f22",
+	surface: "#27292e",
+	border: "#34373e",
+	text: "#f2f3f5",
+	muted: "#9ea3ae",
+	danger: "#f87171",
+	buttonBg: "#3b3f48",
+};
+
 export default function ChatIndex() {
 	const router = useRouter();
 	const orgHref = useOrgHref();
-	const fg = useThemeColor("foreground");
-	const muted = useThemeColor("muted-foreground");
 
 	const {
 		channels,
@@ -56,48 +64,78 @@ export default function ChatIndex() {
 	};
 
 	return (
-		<ScrollView className="flex-1 bg-background">
+		<ScrollView className="flex-1" style={{ backgroundColor: SLATE.canvas }}>
 			<View className="p-6 gap-6">
 				<View className="gap-4">
-					<Text style={{ color: fg, fontSize: 22, fontWeight: "600" }}>
-						Chat Channels
+					<Text style={{ color: SLATE.text, fontSize: 20, fontWeight: "700" }}>
+						Channels
 					</Text>
 
-					<View className="gap-2">
+					<View className="gap-2.5">
 						<TextInput
 							placeholder="Channel name (e.g. general)"
-							placeholderTextColor={muted}
+							placeholderTextColor={SLATE.muted}
 							value={name}
 							onChangeText={setName}
-							style={{ color: fg }}
-							className="border border-border rounded px-3 py-2"
+							style={{
+								color: SLATE.text,
+								backgroundColor: SLATE.surface,
+								borderWidth: 1,
+								borderColor: SLATE.border,
+								borderRadius: 8,
+								paddingHorizontal: 12,
+								paddingVertical: 9,
+								fontSize: 14,
+							}}
 						/>
 						<TextInput
 							placeholder="Description (optional)"
-							placeholderTextColor={muted}
+							placeholderTextColor={SLATE.muted}
 							value={description}
 							onChangeText={setDescription}
-							style={{ color: fg }}
-							className="border border-border rounded px-3 py-2"
+							style={{
+								color: SLATE.text,
+								backgroundColor: SLATE.surface,
+								borderWidth: 1,
+								borderColor: SLATE.border,
+								borderRadius: 8,
+								paddingHorizontal: 12,
+								paddingVertical: 9,
+								fontSize: 14,
+							}}
 						/>
 						<Pressable
 							onPress={handleCreate}
 							disabled={isCreating}
-							className="px-4 py-2 rounded bg-primary self-start"
+							style={{
+								backgroundColor: SLATE.buttonBg,
+								borderRadius: 8,
+								paddingHorizontal: 14,
+								paddingVertical: 9,
+								alignSelf: "flex-start",
+							}}
 						>
-							<Text className="text-primary-foreground font-semibold">
+							<Text
+								style={{ color: SLATE.text, fontSize: 13, fontWeight: "600" }}
+							>
 								{isCreating ? "Creating..." : "Create Channel"}
 							</Text>
 						</Pressable>
 						{channelError ? (
-							<Text className="text-destructive text-sm">{channelError}</Text>
+							<Text style={{ color: SLATE.danger, fontSize: 13 }}>
+								{channelError}
+							</Text>
 						) : null}
 					</View>
 
 					{channelsLoading ? (
-						<Text style={{ color: muted }}>Loading channels...</Text>
+						<Text style={{ color: SLATE.muted, fontSize: 13 }}>
+							Loading channels...
+						</Text>
 					) : channels.length === 0 ? (
-						<Text style={{ color: muted }}>No channels yet.</Text>
+						<Text style={{ color: SLATE.muted, fontSize: 13 }}>
+							No channels yet.
+						</Text>
 					) : (
 						<View className="gap-2">
 							{channels.map((channel) => {
@@ -105,7 +143,14 @@ export default function ChatIndex() {
 								return (
 									<View
 										key={channel.id}
-										className="p-3 border border-border rounded flex-row items-center justify-between gap-3"
+										style={{
+											backgroundColor: SLATE.surface,
+											borderWidth: 1,
+											borderColor: SLATE.border,
+											borderRadius: 8,
+											padding: 12,
+										}}
+										className="flex-row items-center justify-between gap-3"
 									>
 										<Pressable
 											onPress={() =>
@@ -113,11 +158,20 @@ export default function ChatIndex() {
 											}
 											className="flex-1 gap-1"
 										>
-											<Text style={{ color: fg, fontWeight: "600" }}>
-												#{channel.name}
-											</Text>
+											<View className="flex-row items-center gap-1.5">
+												<Hash size={14} color={SLATE.muted} />
+												<Text
+													style={{
+														color: SLATE.text,
+														fontSize: 14,
+														fontWeight: "600",
+													}}
+												>
+													{channel.name}
+												</Text>
+											</View>
 											{channel.description ? (
-												<Text style={{ color: muted, fontSize: 13 }}>
+												<Text style={{ color: SLATE.muted, fontSize: 12 }}>
 													{channel.description}
 												</Text>
 											) : null}
@@ -127,9 +181,21 @@ export default function ChatIndex() {
 												void deleteChannel(channel.id);
 											}}
 											disabled={isDeleting}
-											className="px-3 py-1.5 border border-border rounded"
+											style={{
+												borderWidth: 1,
+												borderColor: SLATE.border,
+												borderRadius: 6,
+												paddingHorizontal: 10,
+												paddingVertical: 6,
+											}}
 										>
-											<Text className="text-destructive text-sm font-medium">
+											<Text
+												style={{
+													color: SLATE.danger,
+													fontSize: 12,
+													fontWeight: "600",
+												}}
+											>
 												{isDeleting ? "Deleting..." : "Delete"}
 											</Text>
 										</Pressable>
@@ -140,13 +206,16 @@ export default function ChatIndex() {
 					)}
 				</View>
 
-				<View className="gap-3 pt-4 border-t border-border">
-					<Text style={{ color: fg, fontSize: 20, fontWeight: "600" }}>
+				<View
+					className="gap-3 pt-5"
+					style={{ borderTopWidth: 1, borderTopColor: SLATE.border }}
+				>
+					<Text style={{ color: SLATE.text, fontSize: 18, fontWeight: "700" }}>
 						Direct Messages
 					</Text>
 
 					{dmError ? (
-						<Text className="text-destructive text-sm">{dmError}</Text>
+						<Text style={{ color: SLATE.danger, fontSize: 13 }}>{dmError}</Text>
 					) : null}
 
 					{canCreateDm && users.length > 0 ? (
@@ -158,18 +227,31 @@ export default function ChatIndex() {
 										void handleStartDm(u.id);
 									}}
 									disabled={isOpening}
-									className="px-3 py-1.5 border border-border rounded"
+									style={{
+										backgroundColor: SLATE.surface,
+										borderWidth: 1,
+										borderColor: SLATE.border,
+										borderRadius: 8,
+										paddingHorizontal: 12,
+										paddingVertical: 7,
+									}}
 								>
-									<Text style={{ color: fg, fontSize: 13 }}>DM {u.label}</Text>
+									<Text style={{ color: SLATE.text, fontSize: 12 }}>
+										DM {u.label}
+									</Text>
 								</Pressable>
 							))}
 						</View>
 					) : null}
 
 					{dmsLoading ? (
-						<Text style={{ color: muted }}>Loading direct messages...</Text>
+						<Text style={{ color: SLATE.muted, fontSize: 13 }}>
+							Loading direct messages...
+						</Text>
 					) : threads.length === 0 ? (
-						<Text style={{ color: muted }}>No direct message threads yet.</Text>
+						<Text style={{ color: SLATE.muted, fontSize: 13 }}>
+							No direct message threads yet.
+						</Text>
 					) : (
 						<View className="gap-2">
 							{threads.map((thread) => (
@@ -178,9 +260,21 @@ export default function ChatIndex() {
 									onPress={() =>
 										router.push(orgHref("chat/dm/[id]", { id: thread.id }))
 									}
-									className="p-3 border border-border rounded"
+									style={{
+										backgroundColor: SLATE.surface,
+										borderWidth: 1,
+										borderColor: SLATE.border,
+										borderRadius: 8,
+										padding: 12,
+									}}
 								>
-									<Text style={{ color: fg, fontWeight: "600" }}>
+									<Text
+										style={{
+											color: SLATE.text,
+											fontSize: 14,
+											fontWeight: "600",
+										}}
+									>
 										{dmUserNames.get(thread.otherUserId) ?? thread.otherUserId}
 									</Text>
 								</Pressable>
@@ -192,3 +286,4 @@ export default function ChatIndex() {
 		</ScrollView>
 	);
 }
+

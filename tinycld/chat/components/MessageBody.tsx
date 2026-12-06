@@ -1,4 +1,3 @@
-import { useThemeColor } from "@tinycld/core/lib/use-app-theme";
 import { Image, Text } from "react-native";
 
 function isGifUrl(body: string): boolean {
@@ -12,19 +11,34 @@ function isGifUrl(body: string): boolean {
 }
 
 export function MessageBody({ body }: { body: string }) {
-	const fg = useThemeColor("foreground");
-
 	if (isGifUrl(body)) {
 		return (
 			<Image
 				source={{ uri: body.trim() }}
-				style={{ width: 240, height: 160, borderRadius: 8 }}
+				style={{
+					width: 300,
+					maxWidth: "100%",
+					height: 190,
+					borderRadius: 8,
+					borderWidth: 1,
+					borderColor: "#34373e",
+					backgroundColor: "#26282d",
+				}}
 				resizeMode="cover"
 			/>
 		);
 	}
 
 	return (
-		<Text style={{ color: fg, fontSize: 15, lineHeight: 21 }}>{body}</Text>
+		<Text
+			style={{
+				color: "#f2f3f5",
+				fontSize: 14,
+				lineHeight: 20,
+			}}
+		>
+			{body}
+		</Text>
 	);
 }
+
