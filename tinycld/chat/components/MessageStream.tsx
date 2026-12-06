@@ -2,6 +2,8 @@ import { useAuth } from "@tinycld/core/lib/auth";
 import { CornerUpLeft, MessageSquare, Trash2 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { useCanModerateChat } from "../../../hooks/useChat";
+import { ConfirmModal } from "./ConfirmModal";
 import { MessageBody } from "./MessageBody";
 
 export interface ChatMessageItem {
@@ -120,7 +122,10 @@ export function MessageStream({
 	compact?: boolean;
 }) {
 	const { user } = useAuth({ throwIfAnon: false });
+	const canModerate = useCanModerateChat();
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
+	const [pendingDeleteMsg, setPendingDeleteMsg] =
+		useState<ChatMessageItem | null>(null);
 	const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	useEffect(() => {
@@ -147,6 +152,13 @@ export function MessageStream({
 			setHoveredId((curr) => (curr === id ? null : curr));
 			leaveTimerRef.current = null;
 		}, 180);
+	};
+
+	const handleConfirmDelete = async () => {
+		if (!pendingDeleteMsg) return;
+		const targetId = pendingDeleteMsg.id;
+		setPendingDeleteMsg(null);
+		await onDeleteMessage(targetId);
 	};
 
 	if (isLoading) {
@@ -178,278 +190,302 @@ export function MessageStream({
 	}
 
 	return (
-		<ScrollView
-			className="flex-1"
-			style={{ backgroundColor: BUBBLE_THEME.canvas }}
-			contentContainerStyle={{
-				paddingHorizontal: compact ? 14 : 24,
-				paddingTop: 12,
-				paddingBottom: 18,
-			}}
-		>
-			{messages.map((msg, idx) => {
-				const prev = idx > 0 ? messages[idx - 1] : undefined;
-				const dateKey = getDateKey(msg.created);
-				const prevDateKey = prev ? getDateKey(prev.created) : "";
-				const showDateDivider = Boolean(dateKey && dateKey !== prevDateKey);
-				const dateLabel = showDateDivider
-					? formatDateDivider(msg.created)
-					: null;
+		<>
+			<ScrollView
+				className="flex-1"
+				style={{ backgroundColor: BUBBLE_THEME.canvas }}
+				contentContainerStyle={{
+					paddingHorizontal: compact ? 14 : 24,
+					paddingTop: 12,
+					paddingBottom: 18,
+				}}
+			>
+				{messages.map((msg, idx) => {
+					const prev = idx > 0 ? messages[idx - 1] : undefined;
+					const dateKey = getDateKey(msg.created);
+					const prevDateKey = prev ? getDateKey(prev.created) : "";
+					const showDateDivider = Boolean(dateKey && dateKey !== prevDateKey);
+					const dateLabel = showDateDivider
+						? formatDateDivider(msg.created)
+						: null;
 
-				const isOwn = Boolean(user?.id && msg.author === user.id);
-				const isGrouped = Boolean(
-					prev && !showDateDivider && prev.author === msg.author,
-				);
-				const authorName = userNames.get(msg.author) ?? msg.author;
-				const stampLabel = formatDayAndTime(msg.created);
-				const isDeleting = deletingId === msg.id;
-				const isHovered = hoveredId === msg.id;
-				const showActions = isHovered || isDeleting;
+					const isOwn = Boolean(user?.id && msg.author === user.id);
+					const canDelete = isOwn || canModerate;
+					const isGrouped = Boolean(
+						prev && !showDateDivider && prev.author === msg.author,
+					);
+					const authorName = userNames.get(msg.author) ?? msg.author;
+					const stampLabel = formatDayAndTime(msg.created);
+					const isDeleting = deletingId === msg.id;
+					const isHovered = hoveredId === msg.id;
+					const showActions =
+						(isHovered || isDeleting) &&
+						(Boolean(onOpenThread) || canDelete);
 
-				const replies = repliesByParent?.get(msg.id) ?? [];
-				const lastReply =
-					replies.length > 0 ? replies[replies.length - 1] : undefined;
-				const lastReplyTime = formatTime(lastReply?.created);
+					const replies = repliesByParent?.get(msg.id) ?? [];
+					const lastReply =
+						replies.length > 0 ? replies[replies.length - 1] : undefined;
+					const lastReplyTime = formatTime(lastReply?.created);
 
-				return (
-					<View key={msg.id}>
-						{dateLabel ? (
-							<View className="items-center my-3">
-								<Text
-									style={{
-										color: BUBBLE_THEME.subtle,
-										fontSize: 11.5,
-										fontWeight: "500",
-									}}
-								>
-									{dateLabel}
-								</Text>
-							</View>
-						) : null}
-
-						<View
-							// @ts-expect-error web pointer events keep hover stable across child buttons
-							onPointerEnter={() => enterRow(msg.id)}
-							onPointerLeave={() => scheduleLeaveRow(msg.id)}
-							style={{
-								position: "relative",
-								marginTop: isGrouped ? 3 : 12,
-								alignItems: isOwn ? "flex-end" : "flex-start",
-							}}
-						>
-							{!isGrouped ? (
-								<View
-									className="flex-row items-center gap-2 mb-1"
-									style={{
-										paddingLeft: isOwn ? 0 : 38,
-									}}
-								>
-									{!isOwn ? (
-										<Text
-											style={{
-												color: BUBBLE_THEME.subtle,
-												fontSize: 11.5,
-												fontWeight: "500",
-											}}
-										>
-											{authorName}
-										</Text>
-									) : null}
-									{stampLabel ? (
-										<Text
-											style={{
-												color: BUBBLE_THEME.subtle,
-												fontSize: 11.5,
-											}}
-										>
-											{stampLabel}
-										</Text>
-									) : null}
+					return (
+						<View key={msg.id}>
+							{dateLabel ? (
+								<View className="items-center my-3">
+									<Text
+										style={{
+											color: BUBBLE_THEME.subtle,
+											fontSize: 11.5,
+											fontWeight: "500",
+										}}
+									>
+										{dateLabel}
+									</Text>
 								</View>
 							) : null}
 
 							<View
-								className="flex-row items-start gap-2.5"
+								// @ts-expect-error web pointer events keep hover stable across child buttons
+								onPointerEnter={() => enterRow(msg.id)}
+								onPointerLeave={() => scheduleLeaveRow(msg.id)}
 								style={{
-									maxWidth: compact ? "92%" : "76%",
-									justifyContent: isOwn ? "flex-end" : "flex-start",
+									position: "relative",
+									marginTop: isGrouped ? 3 : 12,
+									alignItems: isOwn ? "flex-end" : "flex-start",
 								}}
 							>
-								{!isOwn ? (
-									!isGrouped ? (
-										<View
-											style={{
-												width: 28,
-												height: 28,
-												borderRadius: 999,
-												backgroundColor: BUBBLE_THEME.avatarBg,
-												alignItems: "center",
-												justifyContent: "center",
-												marginTop: 2,
-											}}
-										>
+								{!isGrouped ? (
+									<View
+										className="flex-row items-center gap-2 mb-1"
+										style={{
+											paddingLeft: isOwn ? 0 : 38,
+										}}
+									>
+										{!isOwn ? (
 											<Text
 												style={{
-													color: BUBBLE_THEME.avatarText,
-													fontSize: 10.5,
-													fontWeight: "700",
+													color: BUBBLE_THEME.subtle,
+													fontSize: 11.5,
+													fontWeight: "500",
 												}}
 											>
-												{getInitials(authorName)}
+												{authorName}
 											</Text>
-										</View>
-									) : (
-										<View style={{ width: 28 }} />
-									)
+										) : null}
+										{stampLabel ? (
+											<Text
+												style={{
+													color: BUBBLE_THEME.subtle,
+													fontSize: 11.5,
+												}}
+											>
+												{stampLabel}
+											</Text>
+										) : null}
+									</View>
 								) : null}
 
-								<Pressable
-									onHoverIn={() => enterRow(msg.id)}
-									onHoverOut={() => scheduleLeaveRow(msg.id)}
+								<View
+									className="flex-row items-start gap-2.5"
 									style={{
-										backgroundColor: isOwn
-											? BUBBLE_THEME.outgoingBg
-											: BUBBLE_THEME.incomingBg,
-										borderWidth: 1,
-										borderColor: isOwn
-											? BUBBLE_THEME.outgoingBorder
-											: BUBBLE_THEME.incomingBorder,
-										borderRadius: 10,
-										paddingHorizontal: 13,
-										paddingVertical: 8,
+										maxWidth: compact ? "92%" : "76%",
+										justifyContent: isOwn ? "flex-end" : "flex-start",
 									}}
-									className="gap-1.5"
 								>
-									<MessageBody body={msg.body} />
-
-									{replies.length > 0 && onOpenThread ? (
-										<Pressable
-											onPress={() => onOpenThread(msg)}
-											className="flex-row items-center gap-1.5 self-start mt-0.5"
-											style={{
-												backgroundColor: BUBBLE_THEME.canvas,
-												borderWidth: 1,
-												borderColor: BUBBLE_THEME.incomingBorder,
-												borderRadius: 6,
-												paddingHorizontal: 7,
-												paddingVertical: 3,
-											}}
-										>
-											<MessageSquare
-												size={11}
-												color={BUBBLE_THEME.accent}
-											/>
-											<Text
+									{!isOwn ? (
+										!isGrouped ? (
+											<View
 												style={{
-													color: BUBBLE_THEME.accent,
-													fontSize: 11.5,
-													fontWeight: "600",
+													width: 28,
+													height: 28,
+													borderRadius: 999,
+													backgroundColor: BUBBLE_THEME.avatarBg,
+													alignItems: "center",
+													justifyContent: "center",
+													marginTop: 2,
 												}}
 											>
-												{replies.length}{" "}
-												{replies.length === 1 ? "reply" : "replies"}
-											</Text>
-											{lastReplyTime ? (
 												<Text
 													style={{
-														color: BUBBLE_THEME.subtle,
+														color: BUBBLE_THEME.avatarText,
 														fontSize: 10.5,
+														fontWeight: "700",
 													}}
 												>
-													Last reply {lastReplyTime}
+													{getInitials(authorName)}
 												</Text>
-											) : null}
-										</Pressable>
-									) : null}
-								</Pressable>
-							</View>
-
-							{showActions ? (
-								<View
-									// @ts-expect-error web pointer events keep toolbar active when hovering buttons
-									onPointerEnter={() => enterRow(msg.id)}
-									onPointerLeave={() => scheduleLeaveRow(msg.id)}
-									className="flex-row items-center gap-0.5"
-									style={{
-										position: "absolute",
-										right: isOwn ? 0 : undefined,
-										left: isOwn ? undefined : 38,
-										top: -12,
-										backgroundColor: BUBBLE_THEME.elevated,
-										borderWidth: 1,
-										borderColor: BUBBLE_THEME.outgoingBorder,
-										borderRadius: 6,
-										paddingHorizontal: 4,
-										paddingVertical: 2,
-										zIndex: 20,
-									}}
-								>
-									{onOpenThread ? (
-										<Pressable
-											onHoverIn={() => enterRow(msg.id)}
-											onPress={() => {
-												enterRow(msg.id);
-												onOpenThread(msg);
-											}}
-											accessibilityLabel="Reply in thread"
-											style={{
-												paddingHorizontal: 6,
-												paddingVertical: 3,
-												borderRadius: 4,
-											}}
-											className="flex-row items-center gap-1"
-										>
-											<CornerUpLeft
-												size={12}
-												color={BUBBLE_THEME.muted}
-											/>
-											<Text
-												style={{
-													color: BUBBLE_THEME.text,
-													fontSize: 11,
-													fontWeight: "600",
-												}}
-											>
-												Reply
-											</Text>
-										</Pressable>
+											</View>
+										) : (
+											<View style={{ width: 28 }} />
+										)
 									) : null}
 
 									<Pressable
 										onHoverIn={() => enterRow(msg.id)}
-										onPress={() => {
-											void onDeleteMessage(msg.id);
-										}}
-										disabled={isDeleting}
-										accessibilityLabel="Delete message"
+										onHoverOut={() => scheduleLeaveRow(msg.id)}
 										style={{
-											paddingHorizontal: 6,
-											paddingVertical: 3,
-											borderRadius: 4,
+											backgroundColor: isOwn
+												? BUBBLE_THEME.outgoingBg
+												: BUBBLE_THEME.incomingBg,
+											borderWidth: 1,
+											borderColor: isOwn
+												? BUBBLE_THEME.outgoingBorder
+												: BUBBLE_THEME.incomingBorder,
+											borderRadius: 10,
+											paddingHorizontal: 13,
+											paddingVertical: 8,
 										}}
-										className="flex-row items-center gap-1"
+										className="gap-1.5"
 									>
-										<Trash2
-											size={12}
-											color={BUBBLE_THEME.danger}
-										/>
-										<Text
-											style={{
-												color: BUBBLE_THEME.danger,
-												fontSize: 11,
-												fontWeight: "600",
-											}}
-										>
-											{isDeleting ? "Deleting..." : "Delete"}
-										</Text>
+										<MessageBody body={msg.body} />
+
+										{replies.length > 0 && onOpenThread ? (
+											<Pressable
+												onPress={() => onOpenThread(msg)}
+												className="flex-row items-center gap-1.5 self-start mt-0.5"
+												style={{
+													backgroundColor: BUBBLE_THEME.canvas,
+													borderWidth: 1,
+													borderColor: BUBBLE_THEME.incomingBorder,
+													borderRadius: 6,
+													paddingHorizontal: 7,
+													paddingVertical: 3,
+												}}
+											>
+												<MessageSquare
+													size={11}
+													color={BUBBLE_THEME.accent}
+												/>
+												<Text
+													style={{
+														color: BUBBLE_THEME.accent,
+														fontSize: 11.5,
+														fontWeight: "600",
+													}}
+												>
+													{replies.length}{" "}
+													{replies.length === 1 ? "reply" : "replies"}
+												</Text>
+												{lastReplyTime ? (
+													<Text
+														style={{
+															color: BUBBLE_THEME.subtle,
+															fontSize: 10.5,
+														}}
+													>
+														Last reply {lastReplyTime}
+													</Text>
+												) : null}
+											</Pressable>
+										) : null}
 									</Pressable>
 								</View>
-							) : null}
+
+								{showActions ? (
+									<View
+										// @ts-expect-error web pointer events keep toolbar active when hovering buttons
+										onPointerEnter={() => enterRow(msg.id)}
+										onPointerLeave={() => scheduleLeaveRow(msg.id)}
+										className="flex-row items-center gap-0.5"
+										style={{
+											position: "absolute",
+											right: isOwn ? 0 : undefined,
+											left: isOwn ? undefined : 38,
+											top: -12,
+											backgroundColor: BUBBLE_THEME.elevated,
+											borderWidth: 1,
+											borderColor: BUBBLE_THEME.outgoingBorder,
+											borderRadius: 6,
+											paddingHorizontal: 4,
+											paddingVertical: 2,
+											zIndex: 20,
+										}}
+									>
+										{onOpenThread ? (
+											<Pressable
+												onHoverIn={() => enterRow(msg.id)}
+												onPress={() => {
+													enterRow(msg.id);
+													onOpenThread(msg);
+												}}
+												accessibilityLabel="Reply in thread"
+												style={{
+													paddingHorizontal: 6,
+													paddingVertical: 3,
+													borderRadius: 4,
+												}}
+												className="flex-row items-center gap-1"
+											>
+												<CornerUpLeft
+													size={12}
+													color={BUBBLE_THEME.muted}
+												/>
+												<Text
+													style={{
+														color: BUBBLE_THEME.text,
+														fontSize: 11,
+														fontWeight: "600",
+													}}
+												>
+													Reply
+												</Text>
+											</Pressable>
+										) : null}
+
+										{canDelete ? (
+											<Pressable
+												onHoverIn={() => enterRow(msg.id)}
+												onPress={() => {
+													enterRow(msg.id);
+													setPendingDeleteMsg(msg);
+												}}
+												disabled={isDeleting}
+												accessibilityLabel="Delete message"
+												style={{
+													paddingHorizontal: 6,
+													paddingVertical: 3,
+													borderRadius: 4,
+												}}
+												className="flex-row items-center gap-1"
+											>
+												<Trash2
+													size={12}
+													color={BUBBLE_THEME.danger}
+												/>
+												<Text
+													style={{
+														color: BUBBLE_THEME.danger,
+														fontSize: 11,
+														fontWeight: "600",
+													}}
+												>
+													{isDeleting ? "Deleting..." : "Delete"}
+												</Text>
+											</Pressable>
+										) : null}
+									</View>
+								) : null}
+							</View>
 						</View>
-					</View>
-				);
-			})}
-		</ScrollView>
+					);
+				})}
+			</ScrollView>
+
+			<ConfirmModal
+				visible={Boolean(pendingDeleteMsg)}
+				title="Delete message?"
+				description={
+					pendingDeleteMsg
+						? `Remove message from ${userNames.get(pendingDeleteMsg.author) ?? pendingDeleteMsg.author}? This cannot be undone.`
+						: ""
+				}
+				confirmLabel="Delete message"
+				isBusy={Boolean(deletingId)}
+				onConfirm={() => {
+					void handleConfirmDelete();
+				}}
+				onCancel={() => setPendingDeleteMsg(null)}
+			/>
+		</>
 	);
 }
 

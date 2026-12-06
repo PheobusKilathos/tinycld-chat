@@ -11,6 +11,7 @@ import {
 	useChatChannels,
 	useUserNames,
 } from "../../../hooks/useChat";
+import { ConfirmModal } from "../components/ConfirmModal";
 import { GifPicker } from "../components/GifPicker";
 import { MessageStream } from "../components/MessageStream";
 import { ThreadDrawer } from "../components/ThreadDrawer";
@@ -48,6 +49,7 @@ export default function ChatDetail() {
 	const userNames = useUserNames(allMessages.map((m) => m.author));
 	const [draft, setDraft] = useState("");
 	const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+	const [confirmDeleteChannel, setConfirmDeleteChannel] = useState(false);
 	const inputRef = useRef<TextInput>(null);
 
 	const isDeletingChannel = channelId ? deletingChannelId === channelId : false;
@@ -81,6 +83,7 @@ export default function ChatDetail() {
 
 	const handleDeleteChannel = async () => {
 		if (!channelId) return;
+		setConfirmDeleteChannel(false);
 		const ok = await deleteChannel(channelId);
 		if (ok) {
 			router.push(orgHref("chat"));
@@ -116,7 +119,7 @@ export default function ChatDetail() {
 					<View className="flex-row items-center gap-3">
 						{channelId ? (
 							<Pressable
-								onPress={handleDeleteChannel}
+								onPress={() => setConfirmDeleteChannel(true)}
 								disabled={isDeletingChannel}
 								style={{
 									borderWidth: 1,
@@ -245,6 +248,18 @@ export default function ChatDetail() {
 					onClose={() => setActiveThreadId(null)}
 				/>
 			) : null}
+
+			<ConfirmModal
+				visible={confirmDeleteChannel}
+				title={`Delete #${channel?.name ?? "channel"}?`}
+				description="This permanently deletes the channel and all of its messages."
+				confirmLabel="Delete channel"
+				isBusy={isDeletingChannel}
+				onConfirm={() => {
+					void handleDeleteChannel();
+				}}
+				onCancel={() => setConfirmDeleteChannel(false)}
+			/>
 		</View>
 	);
 }

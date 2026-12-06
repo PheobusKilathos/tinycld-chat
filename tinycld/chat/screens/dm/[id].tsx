@@ -10,6 +10,7 @@ import {
 	useDmThreadMessages,
 	useUserNames,
 } from "../../../../hooks/useChat";
+import { ConfirmModal } from "../../components/ConfirmModal";
 import { GifPicker } from "../../components/GifPicker";
 import { MessageStream, getInitials } from "../../components/MessageStream";
 import { ThreadDrawer } from "../../components/ThreadDrawer";
@@ -31,7 +32,11 @@ export default function DmDetail() {
 	const router = useRouter();
 	const orgHref = useOrgHref();
 
-	const { threads } = useDirectMessages();
+	const {
+		threads,
+		deleteDmThread,
+		deletingId: deletingThreadId,
+	} = useDirectMessages();
 	const thread = threads.find((t) => t.id === threadId);
 	const {
 		messages,
@@ -56,8 +61,10 @@ export default function DmDetail() {
 
 	const [draft, setDraft] = useState("");
 	const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+	const [confirmDeleteThread, setConfirmDeleteThread] = useState(false);
 	const inputRef = useRef<TextInput>(null);
 
+	const isDeletingThread = threadId ? deletingThreadId === threadId : false;
 	const activeParent = activeThreadId
 		? (messages.find((m) => m.id === activeThreadId) ?? null)
 		: null;
@@ -84,6 +91,15 @@ export default function DmDetail() {
 			setDraft("");
 		}
 		focusInput();
+	};
+
+	const handleDeleteThread = async () => {
+		if (!threadId) return;
+		setConfirmDeleteThread(false);
+		const ok = await deleteDmThread(threadId);
+		if (ok) {
+			router.push(orgHref("chat"));
+		}
 	};
 
 	return (
@@ -148,11 +164,36 @@ export default function DmDetail() {
 							</Text>
 						) : null}
 					</View>
-					<Pressable onPress={() => router.push(orgHref("chat"))}>
-						<Text style={{ color: TEAMS_SLATE.muted, fontSize: 12 }}>
-							All chats
-						</Text>
-					</Pressable>
+					<View className="flex-row items-center gap-3">
+						{threadId ? (
+							<Pressable
+								onPress={() => setConfirmDeleteThread(true)}
+								disabled={isDeletingThread}
+								style={{
+									borderWidth: 1,
+									borderColor: TEAMS_SLATE.border,
+									borderRadius: 6,
+									paddingHorizontal: 10,
+									paddingVertical: 5,
+								}}
+							>
+								<Text
+									style={{
+										color: TEAMS_SLATE.danger,
+										fontSize: 12,
+										fontWeight: "600",
+									}}
+								>
+									{isDeletingThread ? "Deleting..." : "Delete chat"}
+								</Text>
+							</Pressable>
+						) : null}
+						<Pressable onPress={() => router.push(orgHref("chat"))}>
+							<Text style={{ color: TEAMS_SLATE.muted, fontSize: 12 }}>
+								All chats
+							</Text>
+						</Pressable>
+					</View>
 				</View>
 
 				<MessageStream
@@ -260,6 +301,18 @@ export default function DmDetail() {
 					onClose={() => setActiveThreadId(null)}
 				/>
 			) : null}
+
+			<ConfirmModal
+				visible={confirmDeleteThread}
+				title={`Delete ${threadTitle}?`}
+				description="This permanently deletes this conversation and its messages."
+				confirmLabel="Delete chat"
+				isBusy={isDeletingThread}
+				onConfirm={() => {
+					void handleDeleteThread();
+				}}
+				onCancel={() => setConfirmDeleteThread(false)}
+			/>
 		</View>
 	);
 }
