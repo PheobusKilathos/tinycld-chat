@@ -46,6 +46,35 @@ export function formatUserLabel(row: {
 	return row.name || row.username || row.email || row.id;
 }
 
+function normalizeMembers(raw: unknown, userA: string, userB: string): string[] {
+	const parsed = Array.isArray(raw)
+		? raw
+		: typeof raw === "string" && raw.trim().startsWith("[")
+			? (JSON.parse(raw) as unknown[])
+			: [];
+	const combined = [
+		...parsed.filter((v): v is string => typeof v === "string" && Boolean(v)),
+		userA,
+		userB,
+	].filter(Boolean);
+	return [...new Set(combined)].sort();
+}
+
+export function formatDmThreadTitle(
+	thread: {
+		title?: string;
+		otherUserIds: string[];
+	},
+	userNames: Map<string, string>,
+): string {
+	const custom = thread.title?.trim();
+	if (custom) return custom;
+	if (thread.otherUserIds.length === 0) return "Direct Message";
+	return thread.otherUserIds
+		.map((id) => userNames.get(id) ?? id)
+		.join(", ");
+}
+
 export function useChatUsers(options?: { enabled?: boolean }) {
 	const enabled = options?.enabled !== false;
 	const [usersStore] = useStore("users");
@@ -213,7 +242,7 @@ export function useChannelMessages(channelId: string | undefined) {
 	const [deletingId, setDeletingId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
-	const { data: messages = [], isLoading } = useLiveQuery({
+	const { data: allMessages = [], isLoading } = useLiveQuery({
 		queryKey: ["chat_messages", channelId ?? ""],
 		query: (q) =>
 			channelId
@@ -226,14 +255,31 @@ export function useChannelMessages(channelId: string | undefined) {
 							channel: msg.channel,
 							author: msg.author,
 							body: msg.body,
+							parent_id: msg.parent_id,
 							created: msg.created,
 							updated: msg.updated,
 						}))
 				: null,
 	});
 
+	const messages = useMemo(
+		() => allMessages.filter((m) => !m.parent_id),
+		[allMessages],
+	);
+
+	const repliesByParent = useMemo(() => {
+		const map = new Map<string, ChatMessage[]>();
+		for (const msg of allMessages) {
+			if (!msg.parent_id) continue;
+			const list = map.get(msg.parent_id) ?? [];
+			list.push(msg);
+			map.set(msg.parent_id, list);
+		}
+		return map;
+	}, [allMessages]);
+
 	const sendMessage = useCallback(
-		async (body: string): Promise<ChatMessage | null> => {
+		async (body: string, parentId?: string): Promise<ChatMessage | null> => {
 			const trimmedBody = body.trim();
 			if (!trimmedBody) return null;
 			if (!channelId) {
@@ -248,13 +294,16 @@ export function useChannelMessages(channelId: string | undefined) {
 			setIsSending(true);
 			setError(null);
 			try {
-				const draft = {
+				const draft: Record<string, string> = {
 					id: generateRecordId(),
 					channel: channelId,
 					author: user.id,
 					body: trimmedBody,
 				};
-				const tx = messagesStore.insert(draft);
+				if (parentId) {
+					draft.parent_id = parentId;
+				}
+				const tx = messagesStore.insert(draft as ChatMessage);
 				await awaitStoreOp(tx);
 				return draft as ChatMessage;
 			} catch (err) {
@@ -292,6 +341,8 @@ export function useChannelMessages(channelId: string | undefined) {
 
 	return {
 		messages,
+		allMessages,
+		repliesByParent,
 		isLoading,
 		isSending,
 		deletingId,
@@ -323,6 +374,8 @@ export function useDirectMessages() {
 					id: t.id,
 					user_a: t.user_a,
 					user_b: t.user_b,
+					members: t.members,
+					title: t.title,
 					created: t.created,
 					updated: t.updated,
 				})),
@@ -331,15 +384,25 @@ export function useDirectMessages() {
 	const threads = useMemo(() => {
 		if (!user?.id) return [];
 		return allThreads
-			.filter((t) => t.user_a === user.id || t.user_b === user.id)
-			.map((t) => ({
-				...t,
-				otherUserId: t.user_a === user.id ? t.user_b : t.user_a,
-			}));
+			.map((t) => {
+				const members = normalizeMembers(t.members, t.user_a, t.user_b);
+				const otherUserIds = members.filter((id) => id !== user.id);
+				return {
+					...t,
+					members,
+					otherUserIds,
+					otherUserId: otherUserIds[0] ?? t.user_a,
+					isGroup: members.length > 2,
+				};
+			})
+			.filter((t) => t.members.includes(user.id));
 	}, [allThreads, user?.id]);
 
 	const openOrCreateDm = useCallback(
-		async (otherUserId: string): Promise<ChatDmThread | null> => {
+		async (
+			targetUserIds: string | readonly string[],
+			title?: string,
+		): Promise<ChatDmThread | null> => {
 			if (!user?.id) {
 				setError("You must be signed in to start a DM.");
 				return null;
@@ -348,12 +411,30 @@ export function useDirectMessages() {
 				setError("Guest accounts cannot create direct messages.");
 				return null;
 			}
-			if (!otherUserId || otherUserId === user.id) {
-				setError("Select another user to message.");
+
+			const rawIds =
+				typeof targetUserIds === "string" ? [targetUserIds] : [...targetUserIds];
+			const others = [
+				...new Set(rawIds.filter((id) => Boolean(id) && id !== user.id)),
+			];
+			if (others.length === 0) {
+				setError("Select at least one other user to message.");
 				return null;
 			}
 
-			const existing = threads.find((t) => t.otherUserId === otherUserId);
+			const sortedMembers = [...new Set([user.id, ...others])].sort();
+			const trimmedTitle = title?.trim() ?? "";
+
+			const existing = threads.find((t) => {
+				const sameMembers =
+					t.members.length === sortedMembers.length &&
+					t.members.every((m, i) => m === sortedMembers[i]);
+				if (!sameMembers) return false;
+				if (trimmedTitle) {
+					return (t.title ?? "").trim() === trimmedTitle;
+				}
+				return true;
+			});
 			if (existing) {
 				return existing;
 			}
@@ -361,12 +442,14 @@ export function useDirectMessages() {
 			setIsOpening(true);
 			setError(null);
 			try {
-				const draft = {
+				const draft: Record<string, unknown> = {
 					id: generateRecordId(),
 					user_a: user.id,
-					user_b: otherUserId,
+					user_b: others[0],
+					members: sortedMembers,
+					title: trimmedTitle,
 				};
-				const tx = threadsStore.insert(draft);
+				const tx = threadsStore.insert(draft as ChatDmThread);
 				await awaitStoreOp(tx);
 				return draft as ChatDmThread;
 			} catch (err) {
@@ -400,7 +483,7 @@ export function useDmThreadMessages(threadId: string | undefined) {
 	const [deletingId, setDeletingId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
-	const { data: messages = [], isLoading } = useLiveQuery({
+	const { data: allMessages = [], isLoading } = useLiveQuery({
 		queryKey: ["chat_dm_messages", threadId ?? ""],
 		query: (q) =>
 			threadId
@@ -413,14 +496,31 @@ export function useDmThreadMessages(threadId: string | undefined) {
 							thread: msg.thread,
 							author: msg.author,
 							body: msg.body,
+							parent_id: msg.parent_id,
 							created: msg.created,
 							updated: msg.updated,
 						}))
 				: null,
 	});
 
+	const messages = useMemo(
+		() => allMessages.filter((m) => !m.parent_id),
+		[allMessages],
+	);
+
+	const repliesByParent = useMemo(() => {
+		const map = new Map<string, ChatDmMessage[]>();
+		for (const msg of allMessages) {
+			if (!msg.parent_id) continue;
+			const list = map.get(msg.parent_id) ?? [];
+			list.push(msg);
+			map.set(msg.parent_id, list);
+		}
+		return map;
+	}, [allMessages]);
+
 	const sendDmMessage = useCallback(
-		async (body: string): Promise<ChatDmMessage | null> => {
+		async (body: string, parentId?: string): Promise<ChatDmMessage | null> => {
 			const trimmedBody = body.trim();
 			if (!trimmedBody) return null;
 			if (!threadId) {
@@ -435,13 +535,16 @@ export function useDmThreadMessages(threadId: string | undefined) {
 			setIsSending(true);
 			setError(null);
 			try {
-				const draft = {
+				const draft: Record<string, string> = {
 					id: generateRecordId(),
 					thread: threadId,
 					author: user.id,
 					body: trimmedBody,
 				};
-				const tx = messagesStore.insert(draft);
+				if (parentId) {
+					draft.parent_id = parentId;
+				}
+				const tx = messagesStore.insert(draft as ChatDmMessage);
 				await awaitStoreOp(tx);
 				return draft as ChatDmMessage;
 			} catch (err) {
@@ -479,6 +582,8 @@ export function useDmThreadMessages(threadId: string | undefined) {
 
 	return {
 		messages,
+		allMessages,
+		repliesByParent,
 		isLoading,
 		isSending,
 		deletingId,
@@ -487,3 +592,4 @@ export function useDmThreadMessages(threadId: string | undefined) {
 		deleteDmMessage,
 	};
 }
+

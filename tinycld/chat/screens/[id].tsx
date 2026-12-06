@@ -13,6 +13,7 @@ import {
 } from "../../../hooks/useChat";
 import { GifPicker } from "../components/GifPicker";
 import { MessageStream } from "../components/MessageStream";
+import { ThreadDrawer } from "../components/ThreadDrawer";
 
 const SLATE = {
 	canvas: "#1e1f22",
@@ -35,6 +36,8 @@ export default function ChatDetail() {
 	const { deleteChannel, deletingId: deletingChannelId } = useChatChannels();
 	const {
 		messages,
+		allMessages,
+		repliesByParent,
 		isLoading,
 		isSending,
 		deletingId: deletingMessageId,
@@ -42,10 +45,14 @@ export default function ChatDetail() {
 		sendMessage,
 		deleteMessage,
 	} = useChannelMessages(channelId);
-	const userNames = useUserNames(messages.map((m) => m.author));
+	const userNames = useUserNames(allMessages.map((m) => m.author));
 	const [draft, setDraft] = useState("");
+	const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
 
 	const isDeletingChannel = channelId ? deletingChannelId === channelId : false;
+	const activeParent = activeThreadId
+		? (messages.find((m) => m.id === activeThreadId) ?? null)
+		: null;
 
 	const handleInsertEmoji = (glyph: string) => {
 		setDraft((prev) => `${prev}${glyph}`);
@@ -71,138 +78,157 @@ export default function ChatDetail() {
 	};
 
 	return (
-		<View className="flex-1" style={{ backgroundColor: SLATE.canvas }}>
-			<View
-				className="flex-row items-center justify-between gap-3 px-5 py-3"
-				style={{
-					backgroundColor: SLATE.canvas,
-					borderBottomWidth: 1,
-					borderBottomColor: SLATE.border,
-				}}
-			>
-				<View className="flex-row items-center gap-2 min-w-0">
-					<Hash size={18} color={SLATE.muted} />
-					<View className="gap-0.5">
-						<Text
-							style={{ color: SLATE.text, fontSize: 16, fontWeight: "700" }}
-						>
-							{channel?.name ?? `channel-${channelId ?? "unknown"}`}
-						</Text>
-						{channel?.description ? (
-							<Text style={{ color: SLATE.muted, fontSize: 12 }}>
-								{channel.description}
-							</Text>
-						) : null}
-					</View>
-				</View>
-				<View className="flex-row items-center gap-3">
-					{channelId ? (
-						<Pressable
-							onPress={handleDeleteChannel}
-							disabled={isDeletingChannel}
-							style={{
-								borderWidth: 1,
-								borderColor: SLATE.border,
-								borderRadius: 6,
-								paddingHorizontal: 10,
-								paddingVertical: 5,
-							}}
-						>
+		<View className="flex-1 flex-row" style={{ backgroundColor: SLATE.canvas }}>
+			<View className="flex-1 min-w-0">
+				<View
+					className="flex-row items-center justify-between gap-3 px-5 py-3"
+					style={{
+						backgroundColor: SLATE.canvas,
+						borderBottomWidth: 1,
+						borderBottomColor: SLATE.border,
+					}}
+				>
+					<View className="flex-row items-center gap-2 min-w-0">
+						<Hash size={18} color={SLATE.muted} />
+						<View className="gap-0.5">
 							<Text
+								style={{ color: SLATE.text, fontSize: 16, fontWeight: "700" }}
+							>
+								{channel?.name ?? `channel-${channelId ?? "unknown"}`}
+							</Text>
+							{channel?.description ? (
+								<Text style={{ color: SLATE.muted, fontSize: 12 }}>
+									{channel.description}
+								</Text>
+							) : null}
+						</View>
+					</View>
+					<View className="flex-row items-center gap-3">
+						{channelId ? (
+							<Pressable
+								onPress={handleDeleteChannel}
+								disabled={isDeletingChannel}
 								style={{
-									color: SLATE.danger,
-									fontSize: 12,
-									fontWeight: "600",
+									borderWidth: 1,
+									borderColor: SLATE.border,
+									borderRadius: 6,
+									paddingHorizontal: 10,
+									paddingVertical: 5,
 								}}
 							>
-								{isDeletingChannel ? "Deleting..." : "Delete channel"}
+								<Text
+									style={{
+										color: SLATE.danger,
+										fontSize: 12,
+										fontWeight: "600",
+									}}
+								>
+									{isDeletingChannel ? "Deleting..." : "Delete channel"}
+								</Text>
+							</Pressable>
+						) : null}
+						<Pressable onPress={() => router.push(orgHref("chat"))}>
+							<Text style={{ color: SLATE.muted, fontSize: 12 }}>
+								All channels
 							</Text>
 						</Pressable>
-					) : null}
-					<Pressable onPress={() => router.push(orgHref("chat"))}>
-						<Text style={{ color: SLATE.muted, fontSize: 12 }}>All channels</Text>
-					</Pressable>
+					</View>
 				</View>
-			</View>
 
-			<MessageStream
-				messages={messages}
-				userNames={userNames}
-				isLoading={isLoading}
-				emptyText="No messages yet. Start the conversation below."
-				deletingId={deletingMessageId}
-				onDeleteMessage={deleteMessage}
-			/>
+				<MessageStream
+					messages={messages}
+					repliesByParent={repliesByParent}
+					userNames={userNames}
+					isLoading={isLoading}
+					emptyText="No messages yet. Start the conversation below."
+					deletingId={deletingMessageId}
+					onDeleteMessage={deleteMessage}
+					onOpenThread={(msg) => setActiveThreadId(msg.id)}
+				/>
 
-			{error ? (
-				<Text
-					style={{
-						color: SLATE.danger,
-						fontSize: 12,
-						paddingHorizontal: 18,
-						paddingVertical: 4,
-					}}
-				>
-					{error}
-				</Text>
-			) : null}
-
-			<View className="px-4 pb-4 pt-2" style={{ backgroundColor: SLATE.canvas }}>
-				<View
-					className="flex-row items-center gap-2 px-3 py-2"
-					style={{
-						backgroundColor: SLATE.surface,
-						borderWidth: 1,
-						borderColor: SLATE.border,
-						borderRadius: 10,
-					}}
-				>
-					<EmojiPicker
-						placement="top-start"
-						onPick={handleInsertEmoji}
-						trigger={
-							<Pressable
-								disabled={isSending}
-								accessibilityLabel="Insert emoji"
-								className="p-1.5 justify-center items-center"
-							>
-								<Smile size={18} color={SLATE.muted} />
-							</Pressable>
-						}
-					/>
-					<GifPicker onSelectGif={handleSendGif} disabled={isSending} />
-					<TextInput
-						placeholder={
-							channel?.name ? `Message #${channel.name}` : "Write a message..."
-						}
-						placeholderTextColor={SLATE.muted}
-						value={draft}
-						onChangeText={setDraft}
-						onSubmitEditing={handleSend}
-						style={{ color: SLATE.text, fontSize: 14 }}
-						className="flex-1 px-2 py-1"
-					/>
-					<Pressable
-						onPress={handleSend}
-						disabled={isSending}
-						accessibilityLabel="Send message"
+				{error ? (
+					<Text
 						style={{
-							backgroundColor: SLATE.sendBg,
-							borderRadius: 6,
-							paddingHorizontal: 10,
-							paddingVertical: 7,
+							color: SLATE.danger,
+							fontSize: 12,
+							paddingHorizontal: 18,
+							paddingVertical: 4,
 						}}
-						className="flex-row items-center gap-1.5"
 					>
-						<Send size={14} color={SLATE.text} />
-						<Text
-							style={{ color: SLATE.text, fontSize: 13, fontWeight: "600" }}
+						{error}
+					</Text>
+				) : null}
+
+				<View className="px-4 pb-4 pt-2" style={{ backgroundColor: SLATE.canvas }}>
+					<View
+						className="flex-row items-center gap-2 px-3 py-2"
+						style={{
+							backgroundColor: SLATE.surface,
+							borderWidth: 1,
+							borderColor: SLATE.border,
+							borderRadius: 10,
+						}}
+					>
+						<EmojiPicker
+							placement="top-start"
+							onPick={handleInsertEmoji}
+							trigger={
+								<Pressable
+									disabled={isSending}
+									accessibilityLabel="Insert emoji"
+									className="p-1.5 justify-center items-center"
+								>
+									<Smile size={18} color={SLATE.muted} />
+								</Pressable>
+							}
+						/>
+						<GifPicker onSelectGif={handleSendGif} disabled={isSending} />
+						<TextInput
+							placeholder={
+								channel?.name ? `Message #${channel.name}` : "Write a message..."
+							}
+							placeholderTextColor={SLATE.muted}
+							value={draft}
+							onChangeText={setDraft}
+							onSubmitEditing={handleSend}
+							style={{ color: SLATE.text, fontSize: 14 }}
+							className="flex-1 px-2 py-1"
+						/>
+						<Pressable
+							onPress={handleSend}
+							disabled={isSending}
+							accessibilityLabel="Send message"
+							style={{
+								backgroundColor: SLATE.sendBg,
+								borderRadius: 6,
+								paddingHorizontal: 10,
+								paddingVertical: 7,
+							}}
+							className="flex-row items-center gap-1.5"
 						>
-							{isSending ? "Sending..." : "Send"}
-						</Text>
-					</Pressable>
+							<Send size={14} color={SLATE.text} />
+							<Text
+								style={{ color: SLATE.text, fontSize: 13, fontWeight: "600" }}
+							>
+								{isSending ? "Sending..." : "Send"}
+							</Text>
+						</Pressable>
+					</View>
 				</View>
 			</View>
+
+			{activeParent ? (
+				<ThreadDrawer
+					parentMessage={activeParent}
+					replies={repliesByParent.get(activeParent.id) ?? []}
+					userNames={userNames}
+					isSending={isSending}
+					deletingId={deletingMessageId}
+					onSendReply={(body, parentId) => sendMessage(body, parentId)}
+					onDeleteMessage={deleteMessage}
+					onClose={() => setActiveThreadId(null)}
+				/>
+			) : null}
 		</View>
 	);
 }

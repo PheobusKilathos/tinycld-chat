@@ -1,9 +1,10 @@
 import { useOrgHref } from "@tinycld/core/lib/org-routes";
 import { useRouter } from "expo-router";
-import { Hash } from "lucide-react-native";
+import { Hash, Users } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {
+	formatDmThreadTitle,
 	useChatChannels,
 	useChatUsers,
 	useDirectMessages,
@@ -13,6 +14,7 @@ import {
 const SLATE = {
 	canvas: "#1e1f22",
 	surface: "#27292e",
+	selected: "#333741",
 	border: "#34373e",
 	text: "#f2f3f5",
 	muted: "#9ea3ae",
@@ -43,10 +45,20 @@ export default function ChatIndex() {
 		openOrCreateDm,
 	} = useDirectMessages();
 	const { users } = useChatUsers({ enabled: canCreateDm });
-	const dmUserNames = useUserNames(threads.map((t) => t.otherUserId));
+	const dmUserNames = useUserNames(threads.flatMap((t) => t.otherUserIds));
 
 	const [name, setName] = useState("");
 	const [description, setDescription] = useState("");
+	const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+	const [groupTitle, setGroupTitle] = useState("");
+
+	const toggleUser = (userId: string) => {
+		setSelectedUserIds((prev) =>
+			prev.includes(userId)
+				? prev.filter((id) => id !== userId)
+				: [...prev, userId],
+		);
+	};
 
 	const handleCreate = async () => {
 		const created = await createChannel({ name, description });
@@ -59,6 +71,16 @@ export default function ChatIndex() {
 	const handleStartDm = async (otherUserId: string) => {
 		const thread = await openOrCreateDm(otherUserId);
 		if (thread) {
+			router.push(orgHref("chat/dm/[id]", { id: thread.id }));
+		}
+	};
+
+	const handleStartGroupDm = async () => {
+		if (selectedUserIds.length === 0) return;
+		const thread = await openOrCreateDm(selectedUserIds, groupTitle);
+		if (thread) {
+			setSelectedUserIds([]);
+			setGroupTitle("");
 			router.push(orgHref("chat/dm/[id]", { id: thread.id }));
 		}
 	};
@@ -211,7 +233,7 @@ export default function ChatIndex() {
 					style={{ borderTopWidth: 1, borderTopColor: SLATE.border }}
 				>
 					<Text style={{ color: SLATE.text, fontSize: 18, fontWeight: "700" }}>
-						Direct Messages
+						Direct Messages & Group DMs
 					</Text>
 
 					{dmError ? (
@@ -219,28 +241,117 @@ export default function ChatIndex() {
 					) : null}
 
 					{canCreateDm && users.length > 0 ? (
-						<View className="flex-row flex-wrap gap-2">
-							{users.map((u) => (
-								<Pressable
-									key={u.id}
-									onPress={() => {
-										void handleStartDm(u.id);
-									}}
-									disabled={isOpening}
-									style={{
-										backgroundColor: SLATE.surface,
-										borderWidth: 1,
-										borderColor: SLATE.border,
-										borderRadius: 8,
-										paddingHorizontal: 12,
-										paddingVertical: 7,
-									}}
-								>
-									<Text style={{ color: SLATE.text, fontSize: 12 }}>
-										DM {u.label}
-									</Text>
-								</Pressable>
-							))}
+						<View
+							className="gap-3 p-3.5"
+							style={{
+								backgroundColor: SLATE.surface,
+								borderWidth: 1,
+								borderColor: SLATE.border,
+								borderRadius: 8,
+							}}
+						>
+							<Text style={{ color: SLATE.muted, fontSize: 12, fontWeight: "600" }}>
+								Quick DM (click for 1-on-1, or select multiple to start a group DM)
+							</Text>
+
+							<View className="flex-row flex-wrap gap-2">
+								{users.map((u) => {
+									const isSelected = selectedUserIds.includes(u.id);
+									return (
+										<View key={u.id} className="flex-row items-center gap-1">
+											<Pressable
+												onPress={() => {
+													void handleStartDm(u.id);
+												}}
+												disabled={isOpening}
+												style={{
+													backgroundColor: SLATE.canvas,
+													borderWidth: 1,
+													borderColor: SLATE.border,
+													borderRadius: 6,
+													paddingHorizontal: 10,
+													paddingVertical: 6,
+												}}
+											>
+												<Text style={{ color: SLATE.text, fontSize: 12 }}>
+													DM {u.label}
+												</Text>
+											</Pressable>
+											<Pressable
+												onPress={() => toggleUser(u.id)}
+												accessibilityLabel={`Select ${u.label} for group DM`}
+												style={{
+													backgroundColor: isSelected
+														? SLATE.selected
+														: SLATE.canvas,
+													borderWidth: 1,
+													borderColor: isSelected ? "#60a5fa" : SLATE.border,
+													borderRadius: 6,
+													paddingHorizontal: 8,
+													paddingVertical: 6,
+												}}
+											>
+												<Text
+													style={{
+														color: isSelected ? "#93c5fd" : SLATE.muted,
+														fontSize: 11,
+														fontWeight: "600",
+													}}
+												>
+													{isSelected ? "Selected" : "+ Group"}
+												</Text>
+											</Pressable>
+										</View>
+									);
+								})}
+							</View>
+
+							{selectedUserIds.length > 0 ? (
+								<View className="flex-row flex-wrap items-center gap-2 pt-1">
+									<TextInput
+										placeholder="Optional group name (e.g. Weekend crew)"
+										placeholderTextColor={SLATE.muted}
+										value={groupTitle}
+										onChangeText={setGroupTitle}
+										style={{
+											color: SLATE.text,
+											backgroundColor: SLATE.canvas,
+											borderWidth: 1,
+											borderColor: SLATE.border,
+											borderRadius: 6,
+											paddingHorizontal: 10,
+											paddingVertical: 7,
+											fontSize: 13,
+											minWidth: 220,
+										}}
+										className="flex-1"
+									/>
+									<Pressable
+										onPress={() => {
+											void handleStartGroupDm();
+										}}
+										disabled={isOpening}
+										style={{
+											backgroundColor: SLATE.buttonBg,
+											borderRadius: 6,
+											paddingHorizontal: 12,
+											paddingVertical: 8,
+										}}
+									>
+										<Text
+											style={{
+												color: SLATE.text,
+												fontSize: 12,
+												fontWeight: "600",
+											}}
+										>
+											{isOpening
+												? "Starting..."
+												: `Start Group DM (${selectedUserIds.length})`}
+										</Text>
+									</Pressable>
+								</View>
+							) : null}
 						</View>
 					) : null}
 
@@ -267,16 +378,28 @@ export default function ChatIndex() {
 										borderRadius: 8,
 										padding: 12,
 									}}
+									className="flex-row items-center justify-between gap-2"
 								>
-									<Text
-										style={{
-											color: SLATE.text,
-											fontSize: 14,
-											fontWeight: "600",
-										}}
-									>
-										{dmUserNames.get(thread.otherUserId) ?? thread.otherUserId}
-									</Text>
+									<View className="flex-row items-center gap-2 min-w-0">
+										{thread.isGroup ? (
+											<Users size={14} color={SLATE.muted} />
+										) : null}
+										<Text
+											numberOfLines={1}
+											style={{
+												color: SLATE.text,
+												fontSize: 14,
+												fontWeight: "600",
+											}}
+										>
+											{formatDmThreadTitle(thread, dmUserNames)}
+										</Text>
+									</View>
+									{thread.isGroup ? (
+										<Text style={{ color: SLATE.muted, fontSize: 11 }}>
+											{thread.members.length} members
+										</Text>
+									) : null}
 								</Pressable>
 							))}
 						</View>

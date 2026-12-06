@@ -1,9 +1,16 @@
 import { useOrgHref } from "@tinycld/core/lib/org-routes";
 import { usePathname, useRouter } from "expo-router";
-import { ChevronDown, ChevronRight, Hash, MessageSquare } from "lucide-react-native";
+import {
+	ChevronDown,
+	ChevronRight,
+	Hash,
+	MessageSquare,
+	Users,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
+	formatDmThreadTitle,
 	useChatChannels,
 	useDirectMessages,
 	useUserNames,
@@ -34,7 +41,8 @@ export default function ChatSidebar() {
 	const orgHref = useOrgHref();
 	const { channels, isLoading } = useChatChannels();
 	const { threads } = useDirectMessages();
-	const dmUserNames = useUserNames(threads.map((t) => t.otherUserId));
+	const allDmUserIds = threads.flatMap((t) => t.otherUserIds);
+	const dmUserNames = useUserNames(allDmUserIds);
 
 	const [channelsOpen, setChannelsOpen] = useState(true);
 	const [dmsOpen, setDmsOpen] = useState(true);
@@ -165,8 +173,7 @@ export default function ChatSidebar() {
 						threads.map((thread) => {
 							const href = orgHref("chat/dm/[id]", { id: thread.id });
 							const active = pathname === href;
-							const label =
-								dmUserNames.get(thread.otherUserId) ?? thread.otherUserId;
+							const label = formatDmThreadTitle(thread, dmUserNames);
 							return (
 								<Pressable
 									key={thread.id}
@@ -179,26 +186,41 @@ export default function ChatSidebar() {
 									}}
 									className="flex-row items-center gap-2"
 								>
-									<View
-										style={{
-											width: 20,
-											height: 20,
-											borderRadius: 5,
-											backgroundColor: "#2e3138",
-											alignItems: "center",
-											justifyContent: "center",
-										}}
-									>
-										<Text
+									{thread.isGroup ? (
+										<View
 											style={{
-												color: SLATE.text,
-												fontSize: 10,
-												fontWeight: "700",
+												width: 20,
+												height: 20,
+												borderRadius: 5,
+												backgroundColor: "#2e3138",
+												alignItems: "center",
+												justifyContent: "center",
 											}}
 										>
-											{getInitials(label)}
-										</Text>
-									</View>
+											<Users size={11} color={SLATE.text} />
+										</View>
+									) : (
+										<View
+											style={{
+												width: 20,
+												height: 20,
+												borderRadius: 5,
+												backgroundColor: "#2e3138",
+												alignItems: "center",
+												justifyContent: "center",
+											}}
+										>
+											<Text
+												style={{
+													color: SLATE.text,
+													fontSize: 10,
+													fontWeight: "700",
+												}}
+											>
+												{getInitials(label)}
+											</Text>
+										</View>
+									)}
 									<Text
 										numberOfLines={1}
 										style={{

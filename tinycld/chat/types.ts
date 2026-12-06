@@ -12,6 +12,7 @@ export interface ChatMessage {
 	channel: string;
 	author: string;
 	body: string;
+	parent_id?: string;
 	created: string;
 	updated: string;
 }
@@ -20,6 +21,8 @@ export interface ChatDmThread {
 	id: string;
 	user_a: string;
 	user_b: string;
+	members?: string[];
+	title?: string;
 	created: string;
 	updated: string;
 }
@@ -29,6 +32,7 @@ export interface ChatDmMessage {
 	thread: string;
 	author: string;
 	body: string;
+	parent_id?: string;
 	created: string;
 	updated: string;
 }
@@ -47,3 +51,4 @@ export type ChatSchema = {
 		type: ChatDmMessage;
 	};
 };
+
