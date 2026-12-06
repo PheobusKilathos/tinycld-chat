@@ -15,6 +15,8 @@ const manifest = {
 	migrations: { directory: "pb-migrations" },
 	collections: { register: "collections", types: "types" },
 	seed: { script: "seed" },
+	repository: { url: "https://github.com/PheobusKilathos/tinycld-chat" },
+	peerVersions: { "@tinycld/core": ">=0.12.0 <0.13.0" },
 };
 
 export default manifest;

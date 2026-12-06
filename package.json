@@ -22,10 +22,7 @@
 		"test:e2e": "tinycld-pkg test:e2e",
 		"check": "tinycld-pkg check"
 	},
-	"dependencies": {
-		"metro": "0.87.1"
-	},
 	"devDependencies": {
-		"@tinycld/package-scripts": "workspace:*"
+		"@tinycld/package-scripts": "*"
 	}
 }
