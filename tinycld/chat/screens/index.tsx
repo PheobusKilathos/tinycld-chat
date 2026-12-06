@@ -511,9 +511,9 @@ export default function ChatIndex() {
 				visible={Boolean(pendingTarget)}
 				title={
 					pendingTarget?.kind === "channel"
-						? `Delete #${pendingTarget.channel.name}?`
-						pendingTarget?.kind === "dm"
-							? `Delete ${pendingTarget.label}?`
+						? "Delete #" + pendingTarget.channel.name + "?"
+						: pendingTarget?.kind === "dm"
+							? "Delete " + pendingTarget.label + "?"
 							: ""
 				}
 				description={
