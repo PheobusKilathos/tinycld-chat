@@ -519,7 +519,7 @@ export default function ChatIndex() {
 				description={
 					pendingTarget?.kind === "channel"
 						? "This permanently deletes the channel and all of its messages."
-						pendingTarget?.kind === "dm"
+						: pendingTarget?.kind === "dm"
 							? "This permanently deletes this conversation and its messages."
 							: ""
 				}
